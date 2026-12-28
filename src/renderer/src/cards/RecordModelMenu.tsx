@@ -7,6 +7,8 @@ import {
   type SwitchModel,
 } from "@shared/modelSwitch";
 import { useCallback, useRef, useState } from "react";
+import { noteSwitchOptions } from "../app/homeTasks";
+import { sendChange } from "../app/predictedCards";
 import { heldEntryId } from "../app/stack";
 import { type CascadeItem, MenuCascade } from "../design/core/MenuCascade";
 import type { RowMenuItem } from "../design/core/MenuPanel";
@@ -130,7 +132,11 @@ export function RecordModelValue({
     onOpen,
     onPointed,
   } = useMenuRead({ entry: heldEntryId({ taskId }), kind: "record", about }, () =>
-    window.infinitary.task.switchOptions(taskId),
+    window.infinitary.task.switchOptions(taskId).then((answer) => {
+      // A pick names its model by key alone: the switch drawn at the press takes its name from here.
+      noteSwitchOptions(taskId, answer);
+      return answer;
+    }),
   );
 
   const show = () => {
@@ -145,8 +151,8 @@ export function RecordModelValue({
   }, []);
 
   const pick = (to: ModelPick) => {
-    window.infinitary.task
-      .switchModel(taskId, to)
+    setError(null);
+    sendChange(() => window.infinitary.task.switchModel(taskId, to))
       .then((answer) => {
         if (!answer.ok) setError(answer.text);
       })
