@@ -8,8 +8,8 @@ import {
 } from "@shared/modelSwitch";
 import { useCallback, useRef, useState } from "react";
 import { noteSwitchOptions } from "../app/homeTasks";
-import { sendChange } from "../app/predictedCards";
 import { heldEntryId } from "../app/stack";
+import { useTaskChange } from "../app/useTaskChange";
 import { type CascadeItem, MenuCascade } from "../design/core/MenuCascade";
 import type { RowMenuItem } from "../design/core/MenuPanel";
 import { SlotBadge, SlotBars, slotWords } from "../design/quota/SlotBadge";
@@ -124,6 +124,7 @@ export function RecordModelValue({
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const change = useTaskChange();
   // The answer says which row is checked and which one runs, so rows read before a switch never
   // stand once the task shows another model.
   const about = JSON.stringify([model, tier, modelSwitch ?? null]);
@@ -152,7 +153,7 @@ export function RecordModelValue({
 
   const pick = (to: ModelPick) => {
     setError(null);
-    sendChange(() => window.infinitary.task.switchModel(taskId, to))
+    change(taskId, () => window.infinitary.task.switchModel(taskId, to))
       .then((answer) => {
         if (!answer.ok) setError(answer.text);
       })
