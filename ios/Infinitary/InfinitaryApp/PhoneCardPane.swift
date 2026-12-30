@@ -122,9 +122,12 @@ struct PhoneCardPane: View {
     @State var carefulOffer: PhoneSwipeCardVersion?
     /// A row of the Allow menu was picked here, and its reach line has not been laid out taller or shorter since.
     @State var allowPicked = false
-    /// Counts each time a question on the card's face is to be shown at the card's end: laid out (showsWhole), brought
-    /// back (keepQuestion), or an Allow yes was picked (allowChoice, allowReach).
+    /// Counts each time a question on the card's face, or the line of picks, is to be shown at the card's end: laid out
+    /// (showsWhole), brought back (keepQuestion), or an Allow yes was picked (allowChoice, allowReach).
     @State var questionMoves = 0
+    /// A setting was picked on this screen and the line naming it is not laid out yet: the line's growth then shows the
+    /// card's end, where a pick kept from before or made on another screen leaves the card where it is read.
+    @State var buildPicked = false
     /// When that question is brought back (PhoneQuestionHold); an object, so a scroll's readings draw nothing.
     @State var questionHold = PhoneQuestionPlace()
     @State var photoSelection: [NSItemProvider] = []
