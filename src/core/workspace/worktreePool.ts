@@ -232,9 +232,7 @@ export class WorktreePool {
     } catch {
       return;
     }
-    await Promise.all(
-      keys.map((key) => this.lines.run(key, () => this.sweepRepository(key))),
-    );
+    await Promise.all(keys.map((key) => this.lines.run(key, () => this.sweepRepository(key))));
     this.enforceBudget();
   }
 
