@@ -119,6 +119,7 @@ import {
   WorktreePool,
   type WorktreePoolOptions,
 } from "./worktreePool";
+import { isRenewed } from "./worktreeRegistration";
 import { WorktreeSeeds, type WorktreeSeedsOptions } from "./worktreeSeeds";
 
 const execFileAsync = promisify(execFile);
@@ -754,9 +755,15 @@ export class WorkspaceService {
       await copyStands(cwd);
       return { taskId, cwd, branch, repoDir: repo };
     }
-    const leftover = place.place === "take" ? place.source : null;
+    let leftover = place.place === "take" ? place.source : null;
     const unindexed = place.place === "take" && place.unindexed;
     if (place.place === "clear") await removeInPlace(cwd);
+    if (leftover === "pool" && !(await isRenewed(cwd))) {
+      // Handed over by a version that kept the closed task's git settings; the switch it waits for would lose nothing, so neither does this.
+      await this.discardDir(cwd);
+      await git(repo, ["worktree", "prune"]);
+      leftover = null;
+    }
     await forgetTaskClone(cwd);
     const existing = await branchExists(repo, branch);
     if (existing && !mayExist)
