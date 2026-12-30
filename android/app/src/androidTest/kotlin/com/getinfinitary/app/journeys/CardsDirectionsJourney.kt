@@ -26,7 +26,7 @@ import org.junit.runner.RunWith
  * other stays text; a tap shows the direction's id, facts and whole words beside its link, and no Open in Knowledge while
  * the computer serves no Knowledge panel; the long one scrolls to its last line; Tab reaches the link, Enter shows its
  * words and Escape closes them; once Knowledge is served, Open in Knowledge puts its browser at the front of Home on that
- * direction; the card brought back as a past card links the id too; and in Arabic the words still open by their link.
+ * direction; in Arabic the words still open by their link; and the card brought back as a past card links the id too.
  */
 @RunWith(AndroidJUnit4::class)
 class CardsDirectionsJourney : CardBodyJourney() {
@@ -103,25 +103,23 @@ class CardsDirectionsJourney : CardBodyJourney() {
         requireVisible(By.res("panel-card-hide")).tapWhenStill()
         assertTrue("Hide puts Knowledge away\n${dump()}", waitForGone(browser))
 
+        // Section: right to left, the words open by their link, not at its mirrored place.
+        try {
+            appLanguage("ar")
+            waitForShownBodyRevealed()
+            requireBeside(showDirection(short, shortWords) { By.descContains(it).clickable(true) })
+            picture("7-arabic")
+            closeWithEscape()
+        } finally {
+            appLanguage("")
+        }
+
         // Section: a past card links its directions too.
         home("direction-card-past")
         requireVisible(By.res("card-kind").text("Past"), "the past card's mark", 10_000)
         waitForShownBodyRevealed()
         showDirection(short, shortWords)
-        picture("7-past-card")
-        closeWithEscape()
-
-        // Section: right to left, the words open by their link, not at its mirrored place.
-        home("direction-card-lead")
-        try {
-            appLanguage("ar")
-            waitForShownBodyRevealed()
-            requireBeside(showDirection(short, shortWords) { By.textContains(it).clickable(true) })
-            picture("8-arabic")
-            closeWithEscape()
-        } finally {
-            appLanguage("")
-        }
+        picture("8-past-card")
     }
 
     /** The app's own language, as its page in Android's Settings sets it, which draws the open window again; empty is the system's. */

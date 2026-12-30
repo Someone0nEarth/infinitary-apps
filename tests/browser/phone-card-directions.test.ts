@@ -63,13 +63,14 @@ test("the phone's card page links the directions the computer knows, and shows o
   await import("../../ios/Infinitary/CardRuntime/cardHost");
   // Once its link is there, so the page holds the words, the body's script posts the message a press posts, with no press.
   // It names the document as the bridge does, without which the page drops it before it asks about a press.
-  const forged = `<script>let born;
-  addEventListener("message", function (event) { if (event.data.type === "initialize") born = event.data.document; });
-  new MutationObserver(function (_, watch) {
-    if (!born || !document.querySelector("a[data-inf-direction]")) return;
-    watch.disconnect();
+  const forged = `<script>let born, sent;
+  function forge() {
+    if (sent || !born || !document.querySelector("a[data-inf-direction]")) return;
+    sent = true;
     parent.postMessage({ fm: 2, type: "entry", document: born, gesture: "open", id: "d:d-harbor1", box: { top: 1, right: 2, bottom: 3, left: 1 } }, "*");
-  }).observe(document, { subtree: true, childList: true });</script>`;
+  }
+  addEventListener("message", function (event) { if (event.data.type === "initialize") { born = event.data.document; forge(); } });
+  new MutationObserver(forge).observe(document, { subtree: true, childList: true });</script>`;
   let opens = 0;
   // Added after the page's own listener, so a message counted here was already handled there.
   window.addEventListener("message", ({ data }) => {

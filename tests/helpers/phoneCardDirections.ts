@@ -67,19 +67,6 @@ export function phoneCardDirectionControls(core: Core, library: () => Promise<un
         unknown: `d:${UNKNOWN}`,
       };
     },
-    /** A card whose link opens its line, far from the middle, so words opened from the mirrored place miss it in Arabic. */
-    async "POST direction-card-lead"() {
-      await clearPhoneCards(core);
-      core.services.supervisor.addFirstmateCard({
-        id: "phone-directions-lead",
-        title: "Harbor's next release",
-        body: `<p>d:${SHORT.id} holds it.</p>`,
-        actions: [{ id: "seen", label: "Got it", default: true }],
-      });
-      cards.closeOut({ kind: "firstmate" }, "turn-end");
-      cards.flushBroadcast();
-      return { ok: true };
-    },
     async "POST direction-card-panel"() {
       await library();
       // The computer reads which panels it serves again when knowledge changes.

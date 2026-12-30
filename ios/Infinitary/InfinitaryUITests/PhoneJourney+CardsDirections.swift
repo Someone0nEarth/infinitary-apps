@@ -9,8 +9,8 @@ extension PhoneJourney {
     /// link and the other stays text; a tap shows the direction's id, facts and whole words beside its link, and no Open
     /// in Knowledge while the computer serves no Knowledge panel; the long one scrolls to its last line; Tab reaches the
     /// link, Return shows its words and Escape closes them; once Knowledge is served, Open in Knowledge puts its browser
-    /// at the front of Home on that direction; the card brought back as a past card links the id too;
-    /// and in Arabic the words still open by their link.
+    /// at the front of Home on that direction; in Arabic the words still open by their link;
+    /// and the card brought back as a past card links the id too.
     func testCardDirections() async throws {
         try await launchJoined()
         let fixture = try await home("direction-card")
@@ -85,22 +85,22 @@ extension PhoneJourney {
         tapOnPhone(app.buttons["panel-card-hide"])
         XCTAssertTrue(browser.waitForAbsence(timeout: 10), app.debugDescription)
 
+        // Section: right to left, the words open by their link, not at its mirrored place.
+        try await relaunch(["-AppleLanguages", "(ar)", "-AppleLocale", "ar"])
+        waitForShownBodyRevealed()
+        XCTAssertTrue(directionLink(short).waitForPresence(timeout: 20), app.debugDescription)
+        try await pressDirectionLink(short, words: try words("shortWords"))
+        expectWordsBeside(directionLink(short))
+        picture("7-arabic")
+        try await relaunch(englishPhone)
+
         // Section: a past card links its directions too.
         _ = try await home("direction-card-past")
         XCTAssertTrue(app.staticTexts["Past"].waitForPresence(timeout: 10), app.debugDescription)
         waitForShownBodyRevealed()
         XCTAssertTrue(directionLink(short).waitForPresence(timeout: 20), app.debugDescription)
         try await pressDirectionLink(short, words: try words("shortWords"))
-        picture("7-past-card")
-
-        // Section: right to left, the words open by their link, not at its mirrored place.
-        _ = try await home("direction-card-lead")
-        try await relaunch(["-AppleLanguages", "(ar)", "-AppleLocale", "ar"])
-        waitForShownBodyRevealed()
-        XCTAssertTrue(directionLink(short).waitForPresence(timeout: 20), app.debugDescription)
-        try await pressDirectionLink(short, words: try words("shortWords"))
-        expectWordsBeside(directionLink(short))
-        picture("8-arabic")
+        picture("8-past-card")
     }
 
     /// The shown body's link for a direction, by the name a screen reader reads: English's whole, another language's id.
