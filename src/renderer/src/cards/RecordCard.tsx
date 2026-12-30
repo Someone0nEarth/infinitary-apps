@@ -199,7 +199,6 @@ function useRecordSecrets(taskId: string, detail: TaskDetail | null, drawn: bool
   const version = usePrivateVersion();
   const language = useShellStore((s) => s.language);
   const marks = detail?.hiddenInReports;
-  // oxlint-disable-next-line react/exhaustive-deps -- the states and words are read as of `version` and `language`
   const secrets = useMemo(() => {
     const shown: Record<string, string> = {};
     const gone: string[] = [];
@@ -224,6 +223,7 @@ function useRecordSecrets(taskId: string, detail: TaskDetail | null, drawn: bool
         gone: PRIVATE_WORDS.secretGone(),
       },
     };
+  // oxlint-disable-next-line react/exhaustive-deps -- the states and words are read as of `version` and `language`
   }, [taskId, marks, version, language]);
   const showing = drawn && Object.keys(secrets.shown).length > 0;
   useEffect(() => (showing ? secretDrawn() : undefined), [showing]);

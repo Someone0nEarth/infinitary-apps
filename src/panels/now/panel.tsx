@@ -1014,7 +1014,7 @@ export default function TasksPanel({ reads, point, view, asks, rail, tasks, stor
             }}
           />
         )}
-        {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- Esc from the field, its close or a chip */}
+        {/* Esc from the field, its close or a chip */}
         <div data-now-filters="" hidden={!searching} onKeyDown={onSearchKey}>
           <div data-now-query-row="">
             <input
@@ -1100,7 +1100,7 @@ export default function TasksPanel({ reads, point, view, asks, rail, tasks, stor
             </div>
           )}
         </div>
-        {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the arrows move between the buttons inside */}
+        {/* the arrows move between the buttons inside */}
         <div
           data-now-groups=""
           data-now-edges={edges.length > 0 ? "" : undefined}

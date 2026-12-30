@@ -1046,7 +1046,6 @@ export function MessageList({
     if (atFoot.current && node.scrollTop >= measuredTop.current - 1) toFoot(node);
     measure();
   }, [measure]);
-  // oxlint-disable-next-line react/exhaustive-deps -- a message or the tail is the trigger; `messages` is read as it stands then.
   useLayoutEffect(() => {
     const node = listRef.current;
     const from = placed.current;
@@ -1075,6 +1074,7 @@ export function MessageList({
       else toFoot(node);
     }
     measure();
+  // oxlint-disable-next-line react/exhaustive-deps -- a message or the tail is the trigger; `messages` is read as it stands then.
   }, [count, tail, pendingCount, measure]);
   // The list changing size, as the card or the reply field grows, keeps a
   // following foot in view and measures again, so a jump down leaves once
@@ -1513,7 +1513,7 @@ function ReplySettings({ answers, at }: { answers: readonly CardAnswer[]; at: nu
           aria-label={m.cardThreadSettingsSent({ time: timeOf(at) })}
           data-thread-settings=""
         >
-          {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrolling region is reached by keyboard. */}
+          {/* a scrolling region is reached by keyboard. */}
           <div data-thread-settings-scroll="" tabIndex={0}>
             <dl data-thread-settings-rows="">
               {rows.map((row, index) => (

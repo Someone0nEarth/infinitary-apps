@@ -190,7 +190,6 @@ export function useFrameController(
   // with is the one at attach time; later themes are pushed by the effect
   // below, and the spec is read through a ref so a re-render never
   // re-attaches the listener.
-  // oxlint-disable-next-line react/exhaustive-deps -- theme is pushed separately; specRef is a ref
   useLayoutEffect(() => {
     let reportFrame: HTMLIFrameElement | null = null;
     const forgetTyping = () => {
@@ -356,6 +355,7 @@ export function useFrameController(
       controllerRef.current = null;
       if (pageRef) pageRef.current = null;
     };
+  // oxlint-disable-next-line react/exhaustive-deps -- theme is pushed separately; specRef is a ref
   }, [frameRef, pageRef]);
 
   // Compared by content: the host hands a fresh list on every render.
@@ -577,7 +577,6 @@ export function FrameMount({
   // The fonts are in the document's stylesheet, so a new font mounts it anew
   // (docs/fonts.md).
   const fontsDrawn = useFontsDrawn();
-  // oxlint-disable-next-line react/exhaustive-deps -- theme is pushed, not re-mounted; attempt is the retry
   useEffect(() => {
     let active = true;
     const keptAs = keepsRef.current;
@@ -638,6 +637,7 @@ export function FrameMount({
     return () => {
       active = false;
     };
+  // oxlint-disable-next-line react/exhaustive-deps -- theme is pushed, not re-mounted; attempt is the retry
   }, [title, template, panelSource, layout, attempt, fontsDrawn]);
 
   // A mount refused while the link to the first mate was down, or while the
