@@ -70,7 +70,7 @@ test("guarded browser actions use real input and photograph one element", async 
     res.end(
       slowList(
         "Page",
-        // biome-ignore lint/plugin/e2e-frame-door: the site's own frame is this journey's subject, read by the crewmate's browser, never by the spec.
+        // oxlint-disable-next-line project/e2e-frame-door -- the site's own frame is this journey's subject, read by the crewmate's browser, never by the spec.
         `<iframe title="Another site" width="500" height="300" src="http://localhost:${port}/frame-list"></iframe>`,
       ),
     );

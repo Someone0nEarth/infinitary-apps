@@ -414,7 +414,7 @@ export function CallRow({
   useLeavesFocusTo(ref, leavesFocusTo);
   const closed = call.muted && !call.heldOpen;
   return (
-    // biome-ignore lint/a11y/useSemanticElements: the call's controls in the message box, not a form's fields
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the call's controls in the message box, not a form's fields
     <div
       ref={ref}
       className="call-row"
@@ -453,7 +453,7 @@ export function OtherCallRow({
   const ref = useRef<HTMLDivElement>(null);
   useLeavesFocusTo(ref, leavesFocusTo);
   return (
-    // biome-ignore lint/a11y/useSemanticElements: the call's control in the message box, not a form's fields
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the call's control in the message box, not a form's fields
     <div ref={ref} className="call-row" role="group" aria-label={call.words} data-other-call="row">
       <EndButton call={call} size={CALL_BUTTON} off={call.endOff} />
       <div className="call-level">
@@ -476,7 +476,7 @@ export function OtherCallChip({
   const ref = useRef<HTMLDivElement>(null);
   useLeavesFocusTo(ref, leavesFocusTo);
   return (
-    // biome-ignore lint/a11y/useSemanticElements: the call's control in the top bar, not a form's fields
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the call's control in the top bar, not a form's fields
     <div
       ref={ref}
       className="call-chip"
@@ -569,7 +569,7 @@ export function CallChip({
       </div>
     );
   return (
-    // biome-ignore lint/a11y/useSemanticElements: the call's controls in the top bar, not a form's fields
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the call's controls in the top bar, not a form's fields
     <div
       ref={ref}
       className="call-chip"

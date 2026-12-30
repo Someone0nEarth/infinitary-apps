@@ -366,27 +366,27 @@ export function RecordPaneFooter({
   const reviewKey = effects ? JSON.stringify(effects) : "";
 
   // A new reading of the record settles whatever was in flight.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `revision` is the trigger.
+  // oxlint-disable-next-line react/exhaustive-deps -- `revision` is the trigger.
   useEffect(() => {
     setPending(null);
     setClosingDone(false);
   }, [revision]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the slots, task and reviewed effects are the triggers.
+  // oxlint-disable-next-line react/exhaustive-deps -- the slots, task and reviewed effects are the triggers.
   useEffect(() => {
     setConfirming((asked) => (asked === "drop" ? null : asked));
     setError(null);
   }, [bar?.end, bar?.next, taskKey, reviewKey]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the offer and the task are the triggers.
+  // oxlint-disable-next-line react/exhaustive-deps -- the offer and the task are the triggers.
   useEffect(() => {
     setConfirming((asked) => (asked === "close-done" ? null : asked));
   }, [closeDone?.offered, taskKey]);
   // The ask names one computer and one shortage: another, or none, asks anew.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the served start and the task are the triggers.
+  // oxlint-disable-next-line react/exhaustive-deps -- the served start and the task are the triggers.
   useEffect(() => {
     setConfirming((asked) => (asked === "start-anyway" ? null : asked));
   }, [startNow?.computer, startNow?.short, taskKey]);
   // A move that started, or a task that may no longer move, closes the picker.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the move's state and the task are the triggers.
+  // oxlint-disable-next-line react/exhaustive-deps -- the move's state and the task are the triggers.
   useEffect(() => {
     setPicking(null);
     setChosen(null);
