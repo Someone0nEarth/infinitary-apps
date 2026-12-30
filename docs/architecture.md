@@ -613,17 +613,6 @@ at any depth,
 leads outside it (`linkOutOf` in `src/core/workspace/linkOut.ts`);
 anything else is retired,
 never reused.
-**A reused copy starts with the Git state of a new one.**
-The folder Git keeps for a linked copy holds its own settings, index flags, refs, sparse checkout and any operation under way, and `git worktree move` carries it along,
-so each return makes a new one with `git worktree add`,
-under a name never used before,
-points the kept files at it and deletes the old one (`renewRegistration` in `src/core/workspace/worktreeRegistration.ts`,
-issue #3684).
-A new name matters because the shared settings can include a file for a copy by its Git folder's name.
-Git copies the project folder's own `config.worktree` and sparse checkout into each new copy, and so into this one;
-a start refuses a slot whose own settings are no longer the ones a new copy would get.
-A quit before any step leaves a copy the next boot returns from the start,
-and boot does the same to a slot parked by a version that kept the old folder, which no start is given before.
 That is asked of a returned tree once it is reset,
 and of a slot twice more at a start,
 before its move and again at the task's path,
@@ -638,6 +627,17 @@ so one project's return can retire another's slot:
 a slot has one step at work on it at a time (`alone` in `src/core/workspace/worktreePool.ts`),
 and the limit passes over a slot a start is taking (`src/core/workspace/worktreePool.bounded.test.ts`).
 The app's own dependency install asks the same and runs nothing through such a link, so neither changes a folder outside the task's copy; links that stay inside, as pnpm and workspaces make, are kept.
+**A reused copy starts with the Git state of a new one.**
+The folder Git keeps for a linked copy holds its own settings, index flags, refs, sparse checkout and any operation under way, and `git worktree move` carries it along,
+so each return makes a new one with `git worktree add`,
+under a name never used before,
+points the kept files at it and deletes the old one (`renewRegistration` in `src/core/workspace/worktreeRegistration.ts`,
+issue #3684).
+A new name matters because the shared settings can include a file for a copy by its Git folder's name.
+Git copies the project folder's own `config.worktree` and sparse checkout into each new copy, and so into this one;
+a start refuses a slot whose own settings are no longer the ones a new copy would get.
+A quit before any step leaves a copy the next boot returns from the start,
+and boot does the same to a slot parked by a version that kept the old folder, which no start is given before.
 **One restart rule:** a start interrupted before any working-copy write must be safe to run again: take only the task's own branch or a recoverable detached tree, finish its switch and ownership mark, and leave every other copy untouched.
 A detached tree at the task's path must belong to the project,
 hold only dependency trees,

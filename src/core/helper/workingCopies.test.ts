@@ -1120,8 +1120,8 @@ describe("the working copies a computer that runs work keeps", () => {
     const closed = await copies.prepare("t-closed", { origin });
     const elsewhere = join(scratchDir("infinitary-copies-gate-"), "gate.git");
     const fresh = await git(closed.dir, ["remote", "get-url", "--push", "origin"]);
-    await git(closed.dir, ["config", "extensions.worktreeConfig", "true"]);
-    await git(closed.dir, ["config", "--worktree", "core.fileMode", "false"]);
+    // Turns on settings of its own as git itself does, which moves the bare clone's `core.bare` out of the shared ones.
+    await git(closed.dir, ["sparse-checkout", "set", "--no-cone", "/*"]);
     await git(closed.dir, ["config", "--worktree", "user.name", "Closed Task"]);
     for (const remote of (await git(closed.dir, ["remote"])).split("\n"))
       await git(closed.dir, ["config", "--worktree", `remote.${remote}.pushurl`, elsewhere]);

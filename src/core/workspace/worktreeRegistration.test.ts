@@ -37,17 +37,18 @@ vi.mock("../utilityQos", async (importOriginal) =>
 /** Called before each git command and file write the process of its context makes; one that never settles is a quit there. */
 const steps = vi.hoisted(() => ({
   process: undefined as undefined | AsyncLocalStorage<(says: string) => Promise<void> | void>,
+  git: async (load: () => Promise<unknown>) => {
+    const real = (await load()) as typeof import("./git");
+    return {
+      ...real,
+      git: async (...args: Parameters<typeof real.git>) => {
+        await steps.process?.getStore()?.(`git ${args[1].slice(0, 2).join(" ")}`);
+        return real.git(...args);
+      },
+    };
+  },
 }));
-vi.mock("./git", async (load) => {
-  const real = await load<typeof import("./git")>();
-  return {
-    ...real,
-    git: async (...args: Parameters<typeof real.git>) => {
-      await steps.process?.getStore()?.(`git ${args[1].slice(0, 2).join(" ")}`);
-      return real.git(...args);
-    },
-  };
-});
+vi.mock("./git", steps.git);
 vi.mock("node:fs/promises", async (load) => {
   const real = await load<typeof import("node:fs/promises")>();
   const step =
@@ -131,7 +132,7 @@ type Leftover = {
   shows: { by: string; as: (at: Place) => string };
 };
 
-/** What a closed task left in its copy in INF-23898's lab, and two more a new copy would not have. */
+/** What a closed task left in its copy when issue #3684 was tried by hand, and two more a new copy would not have. */
 const LEFT: Record<string, Leftover> = {
   "a push address in a file its Git folder's name includes": {
     leave: (at) => include(`[remote "origin"]\\n\\tpushurl = ${at.gate}\\n`),
@@ -414,6 +415,25 @@ git worktree add -q -b desk ../desk; git -C ../desk config --worktree notes.mine
  */
 const LANES = 4;
 
+/** What a return does after the move into the pool, so a step this check stops reaching fails it. */
+const RETURN_STEPS = [
+  "git rev-parse --path-format=absolute",
+  "git rev-parse HEAD",
+  "git worktree add",
+  "write",
+  "rename",
+  "remove",
+  "remove",
+  "remove",
+  "git clean -ffdxq",
+  "git reset --hard",
+  "git reflog exists",
+  "git reflog expire",
+  "git rev-parse --path-format=absolute",
+  "git status --porcelain=v2",
+  "git worktree move",
+];
+
 it("starts the next task as in a new copy after a quit before any step of a return", async () => {
   const stopped: string[] = [];
   for (let first = 0; ; first += LANES) {
@@ -422,7 +442,7 @@ it("starts the next task as in a new copy after a quit before any step of a retu
     stopped.push(...quits.filter((says) => says !== undefined));
     if (quits.includes(undefined)) break;
   }
-  expect(stopped).toEqual([]);
+  expect(stopped).toEqual(RETURN_STEPS);
 }, 240_000);
 
 /** Quits a return before its step `cut`, launches again and checks what is left; answers that step, or undefined past the last. */
@@ -440,9 +460,12 @@ async function quitBeforeStep(cut: number): Promise<string | undefined> {
     const before = (says: string) => {
       // The close's own steps come first; its move into the pool begins the return.
       if (step < 0 && says !== "git worktree move") return;
-      if (step++ < cut) return;
-      stopped ??= says;
-      resolve();
+      if (stopped === undefined) {
+        // The close deletes its branch beside the return, at no fixed step of it.
+        if (says === "git branch -D" || step++ < cut) return;
+        stopped = says;
+        resolve();
+      }
       return new Promise<never>(() => {});
     };
     steps.process
@@ -452,6 +475,8 @@ async function quitBeforeStep(cut: number): Promise<string | undefined> {
 
   // A new process has none of the queues of the one that quit.
   vi.resetModules();
+  // Without this the reset keeps the stand-in, and with it the queue of git commands the quit left held.
+  vi.doMock("./git", steps.git);
   const next = await import("./workspaceService");
   const rebooted = new next.WorkspaceService(paths);
   rebooted.sweepPool();
