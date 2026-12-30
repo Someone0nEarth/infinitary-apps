@@ -91,12 +91,13 @@ export function taskChangeReader(
     const ownBase = await workspace
       ?.taskReviewBase?.(repoDir, record.id, false)
       .catch(() => undefined);
-    const here = await (workspace
-      ? workspace.reviewChangeReading(repoDir, sha, ownBase, bases)
-      : readChangeReading(repoDir, sha, {
-          batchBases: bases,
-          workingBranch: branchWorkGoesInto(record, project),
-        })
+    const here = await (
+      workspace
+        ? workspace.reviewChangeReading(repoDir, sha, ownBase, bases)
+        : readChangeReading(repoDir, sha, {
+            batchBases: bases,
+            workingBranch: branchWorkGoesInto(record, project),
+          })
     ).catch(() => null);
     if (here || !record.deviceId || !host.machines) return here;
     const there = await host.machines

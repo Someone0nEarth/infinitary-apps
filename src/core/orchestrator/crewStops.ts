@@ -389,9 +389,9 @@ export class CrewStops {
           record.deviceId === deviceId &&
           Boolean(
             record.placement ||
-              record.branch ||
-              record.sessionFile ||
-              this.core.tasks.has(record.id),
+            record.branch ||
+            record.sessionFile ||
+            this.core.tasks.has(record.id),
           ),
       )
       .map((record) => record.id);

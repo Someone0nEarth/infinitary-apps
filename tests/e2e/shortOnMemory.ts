@@ -184,7 +184,9 @@ export async function launchShortOnMemory(
   });
   await declareProfile(app);
   const memory = await replayMemoryShort(app);
-  await (await holdCpuBusy(app))();
+  await (
+    await holdCpuBusy(app)
+  )();
   await expect
     .poll(() => homeReading(app), { timeout: 90_000 })
     .toMatchObject({

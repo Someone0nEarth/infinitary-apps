@@ -68,114 +68,122 @@ function swipe(dx: number, took: number): void {
   send("touchend", [], took);
 }
 
-test("a phone's browser draws the iPhone app's screens, and the desktop layout from 960 wide", {
-  timeout: 90_000,
-}, async () => {
-  document.documentElement.setAttribute(PLATFORM_ATTRIBUTE, "darwin");
-  document.documentElement.setAttribute(IN_BROWSER_ATTRIBUTE, "");
-  const home = subscribed(await seededHome({ titles: TITLES }));
-  const bridge = fakeBridge(home);
-  answerStack(bridge, home);
-  bridge.answer("inf:devices:this-mac", PAIRED);
-  let notifies: NotificationsHere["state"] = "ask";
-  bridge.answer("inf:browsers:notifications-here", () => ({ state: notifies }));
-  bridge.answer("inf:browsers:notify-here", () => {
-    notifies = "on";
-    return { state: notifies };
-  });
-  await page.viewport(PHONE.width, PHONE.height);
-  await openWindow(bridge);
-  await expect.element(tab(m.phoneTabHome())).toHaveAttribute("aria-selected", "true");
+test(
+  "a phone's browser draws the iPhone app's screens, and the desktop layout from 960 wide",
+  {
+    timeout: 90_000,
+  },
+  async () => {
+    document.documentElement.setAttribute(PLATFORM_ATTRIBUTE, "darwin");
+    document.documentElement.setAttribute(IN_BROWSER_ATTRIBUTE, "");
+    const home = subscribed(await seededHome({ titles: TITLES }));
+    const bridge = fakeBridge(home);
+    answerStack(bridge, home);
+    bridge.answer("inf:devices:this-mac", PAIRED);
+    let notifies: NotificationsHere["state"] = "ask";
+    bridge.answer("inf:browsers:notifications-here", () => ({ state: notifies }));
+    bridge.answer("inf:browsers:notify-here", () => {
+      notifies = "on";
+      return { state: notifies };
+    });
+    await page.viewport(PHONE.width, PHONE.height);
+    await openWindow(bridge);
+    await expect.element(tab(m.phoneTabHome())).toHaveAttribute("aria-selected", "true");
 
-  // Section: Home is one card in a phone's width, with no rail beside it, and opening it raises no keyboard.
-  await expect.poll(cardTitle).toBe(TITLES[0]);
-  await stageAtRest();
-  expect(document.querySelector("[data-rail]")).toBeNull();
-  expect(document.documentElement.scrollWidth).toBe(PHONE.width);
-  const card = shownEntry()?.getBoundingClientRect();
-  expect(card?.left).toBeGreaterThanOrEqual(0);
-  expect(card?.right).toBeLessThanOrEqual(PHONE.width);
-  expect(document.activeElement).not.toBe(messageBox());
-
-  // Section: a slow swipe turns the card only past a third of it, and the arrow turns it back.
-  swipe(-60, 1000);
-  await afterNextFrame();
-  await stageAtRest();
-  expect(cardTitle()).toBe(TITLES[0]);
-  swipe(-200, 1000);
-  await expect.poll(cardTitle).toBe(TITLES[1]);
-  await stageAtRest();
-  await userEvent.click(button(m.uiCardStackPrevious()));
-  await expect.poll(cardTitle).toBe(TITLES[0]);
-
-  // Section: the tabs are one Tab stop the arrows move along, and Home behind another tab takes no key.
-  tab(m.phoneTabHome()).element().focus();
-  await userEvent.keyboard("{End}");
-  const last = [...document.querySelectorAll("[data-phone-tab]")].at(-1);
-  expect(document.activeElement).toBe(last);
-  await userEvent.click(tab(m.phoneTabActivity()));
-  await expect.element(page.getByText(m.phoneActivityEmpty())).toBeVisible();
-  expect(one("[data-stage]").closest("[inert]")).not.toBeNull();
-
-  // Section: Settings by key: a row opens its page, Back returns to the row, and Done to the gear.
-  const gear = one("button[data-phone-settings]");
-  gear.focus();
-  await userEvent.keyboard("{Enter}");
-  const sheet = page.getByRole("dialog", { name: m.phoneCommonSettings(), exact: true });
-  await expect.element(sheet).toBeVisible();
-  one("[data-phone-open=usage]").focus();
-  await userEvent.keyboard("{Enter}");
-  await expect.element(page.getByRole("heading", { name: m.panelSettingsUsage() })).toBeVisible();
-  await userEvent.keyboard("{Escape}");
-  await expect.poll(() => document.activeElement).toBe(one("[data-phone-open=usage]"));
-
-  // Section: This phone turns on the browser's own notifications by key, as the iPhone app's page does.
-  await userEvent.click(page.getByRole("radio", { name: m.phoneSettingsThisPhone(), exact: true }));
-  const notifications = () => one("[data-phone-open=notifications]");
-  await expect.poll(() => notifications().textContent).toContain(m.phoneSettingsStateOff());
-  notifications().focus();
-  await userEvent.keyboard("{Enter}");
-  await expect.poll(() => document.activeElement?.textContent).toBe(m.devicesBrowserNotifyTurnOn());
-  await userEvent.keyboard("{Enter}");
-  await expect.element(button(m.devicesBrowserNotifyTurnOn())).not.toBeInTheDocument();
-  await expect.poll(() => document.activeElement).toBe(one("[data-phone-back]"));
-  await userEvent.keyboard("{Escape}");
-  await expect.poll(() => notifications().textContent).toContain(m.phoneSettingsStateOn());
-  await userEvent.click(
-    page.getByRole("radio", { name: m.phoneSettingsSideFirstMate(), exact: true }),
-  );
-  await userEvent.keyboard("{Escape}");
-  await expect.element(sheet).not.toBeInTheDocument();
-  await expect.poll(() => document.activeElement).toBe(gear);
-
-  // Section: every language names the tabs and Settings in its own words, inside the phone's width.
-  await userEvent.keyboard("{Enter}");
-  await expect.element(sheet).toBeVisible();
-  for (const tag of m.CATALOG_LANGUAGES) {
-    document.documentElement.lang = tag;
-    document.documentElement.dir = textDirection(tag);
-    setCurrentLanguage(tag);
-    await afterNextFrame();
-    await expect
-      .element(page.getByRole("dialog", { name: m.phoneCommonSettings(), exact: true }))
-      .toBeVisible();
-    expect(one("[data-phone-tab=home]").getAttribute("aria-label")).toBe(m.phoneTabHome());
+    // Section: Home is one card in a phone's width, with no rail beside it, and opening it raises no keyboard.
+    await expect.poll(cardTitle).toBe(TITLES[0]);
+    await stageAtRest();
+    expect(document.querySelector("[data-rail]")).toBeNull();
     expect(document.documentElement.scrollWidth).toBe(PHONE.width);
-    const list = one("[data-phone-settings=list]");
-    expect(list.scrollWidth).toBe(list.clientWidth);
-  }
-  document.documentElement.lang = "en";
-  document.documentElement.dir = "ltr";
-  setCurrentLanguage("en");
-  await userEvent.keyboard("{Escape}");
-  await expect.element(sheet).not.toBeInTheDocument();
+    const card = shownEntry()?.getBoundingClientRect();
+    expect(card?.left).toBeGreaterThanOrEqual(0);
+    expect(card?.right).toBeLessThanOrEqual(PHONE.width);
+    expect(document.activeElement).not.toBe(messageBox());
 
-  // Section: at the desktop's smallest window, the desktop layout; one pixel under it, the phone again.
-  // Each width is read by what the one before it did not show, so the old layout never passes for the new.
-  await page.viewport(SMALLEST_WINDOW.width, SMALLEST_WINDOW.height);
-  await expect.poll(() => document.querySelector("[data-phone-tab]")).toBeNull();
-  await expect.element(button(m.shellTopBarSettings())).toBeVisible();
-  await expect.poll(cardTitle).toBe(TITLES[0]);
-  await page.viewport(SMALLEST_WINDOW.width - 1, SMALLEST_WINDOW.height);
-  await expect.element(tab(m.phoneTabHome())).toBeVisible();
-});
+    // Section: a slow swipe turns the card only past a third of it, and the arrow turns it back.
+    swipe(-60, 1000);
+    await afterNextFrame();
+    await stageAtRest();
+    expect(cardTitle()).toBe(TITLES[0]);
+    swipe(-200, 1000);
+    await expect.poll(cardTitle).toBe(TITLES[1]);
+    await stageAtRest();
+    await userEvent.click(button(m.uiCardStackPrevious()));
+    await expect.poll(cardTitle).toBe(TITLES[0]);
+
+    // Section: the tabs are one Tab stop the arrows move along, and Home behind another tab takes no key.
+    tab(m.phoneTabHome()).element().focus();
+    await userEvent.keyboard("{End}");
+    const last = [...document.querySelectorAll("[data-phone-tab]")].at(-1);
+    expect(document.activeElement).toBe(last);
+    await userEvent.click(tab(m.phoneTabActivity()));
+    await expect.element(page.getByText(m.phoneActivityEmpty())).toBeVisible();
+    expect(one("[data-stage]").closest("[inert]")).not.toBeNull();
+
+    // Section: Settings by key: a row opens its page, Back returns to the row, and Done to the gear.
+    const gear = one("button[data-phone-settings]");
+    gear.focus();
+    await userEvent.keyboard("{Enter}");
+    const sheet = page.getByRole("dialog", { name: m.phoneCommonSettings(), exact: true });
+    await expect.element(sheet).toBeVisible();
+    one("[data-phone-open=usage]").focus();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(page.getByRole("heading", { name: m.panelSettingsUsage() })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(() => document.activeElement).toBe(one("[data-phone-open=usage]"));
+
+    // Section: This phone turns on the browser's own notifications by key, as the iPhone app's page does.
+    await userEvent.click(
+      page.getByRole("radio", { name: m.phoneSettingsThisPhone(), exact: true }),
+    );
+    const notifications = () => one("[data-phone-open=notifications]");
+    await expect.poll(() => notifications().textContent).toContain(m.phoneSettingsStateOff());
+    notifications().focus();
+    await userEvent.keyboard("{Enter}");
+    await expect
+      .poll(() => document.activeElement?.textContent)
+      .toBe(m.devicesBrowserNotifyTurnOn());
+    await userEvent.keyboard("{Enter}");
+    await expect.element(button(m.devicesBrowserNotifyTurnOn())).not.toBeInTheDocument();
+    await expect.poll(() => document.activeElement).toBe(one("[data-phone-back]"));
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(() => notifications().textContent).toContain(m.phoneSettingsStateOn());
+    await userEvent.click(
+      page.getByRole("radio", { name: m.phoneSettingsSideFirstMate(), exact: true }),
+    );
+    await userEvent.keyboard("{Escape}");
+    await expect.element(sheet).not.toBeInTheDocument();
+    await expect.poll(() => document.activeElement).toBe(gear);
+
+    // Section: every language names the tabs and Settings in its own words, inside the phone's width.
+    await userEvent.keyboard("{Enter}");
+    await expect.element(sheet).toBeVisible();
+    for (const tag of m.CATALOG_LANGUAGES) {
+      document.documentElement.lang = tag;
+      document.documentElement.dir = textDirection(tag);
+      setCurrentLanguage(tag);
+      await afterNextFrame();
+      await expect
+        .element(page.getByRole("dialog", { name: m.phoneCommonSettings(), exact: true }))
+        .toBeVisible();
+      expect(one("[data-phone-tab=home]").getAttribute("aria-label")).toBe(m.phoneTabHome());
+      expect(document.documentElement.scrollWidth).toBe(PHONE.width);
+      const list = one("[data-phone-settings=list]");
+      expect(list.scrollWidth).toBe(list.clientWidth);
+    }
+    document.documentElement.lang = "en";
+    document.documentElement.dir = "ltr";
+    setCurrentLanguage("en");
+    await userEvent.keyboard("{Escape}");
+    await expect.element(sheet).not.toBeInTheDocument();
+
+    // Section: at the desktop's smallest window, the desktop layout; one pixel under it, the phone again.
+    // Each width is read by what the one before it did not show, so the old layout never passes for the new.
+    await page.viewport(SMALLEST_WINDOW.width, SMALLEST_WINDOW.height);
+    await expect.poll(() => document.querySelector("[data-phone-tab]")).toBeNull();
+    await expect.element(button(m.shellTopBarSettings())).toBeVisible();
+    await expect.poll(cardTitle).toBe(TITLES[0]);
+    await page.viewport(SMALLEST_WINDOW.width - 1, SMALLEST_WINDOW.height);
+    await expect.element(tab(m.phoneTabHome())).toBeVisible();
+  },
+);

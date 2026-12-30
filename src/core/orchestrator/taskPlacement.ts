@@ -509,10 +509,10 @@ export class TaskPlacement {
   automaticFor(record: PlacementRecord): boolean {
     return Boolean(
       this.options.automaticPlacement &&
-        !record.branch &&
-        !record.sessionFile &&
-        (record.placement ||
-          (!this.runsOnlyHere(record) && this.runsOnFor(record) === AUTOMATIC_COMPUTER)),
+      !record.branch &&
+      !record.sessionFile &&
+      (record.placement ||
+        (!this.runsOnlyHere(record) && this.runsOnFor(record) === AUTOMATIC_COMPUTER)),
     );
   }
 
@@ -525,8 +525,8 @@ export class TaskPlacement {
   followsAutomatic(record: PlacementRecord): boolean {
     return Boolean(
       this.options.automaticPlacement &&
-        !this.runsOnlyHere(record) &&
-        this.runsOnFor(record) === AUTOMATIC_COMPUTER,
+      !this.runsOnlyHere(record) &&
+      this.runsOnFor(record) === AUTOMATIC_COMPUTER,
     );
   }
 

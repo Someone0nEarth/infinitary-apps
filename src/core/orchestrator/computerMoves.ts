@@ -1079,9 +1079,11 @@ export class ComputerMoves {
                 offCloud && !before.runsIn,
               )
             : undefined;
-      const install = await installing?.catch(
-        (caught): DependencyInstall => ({ outcome: "failed", ms: 0, error: errorText(caught) }),
-      );
+      const install = await installing?.catch((caught): DependencyInstall => ({
+        outcome: "failed",
+        ms: 0,
+        error: errorText(caught),
+      }));
       if (install && install.outcome !== "skipped" && this.options.tasks.get(taskId))
         this.options.tasks.note(taskId, installSaid(install), {
           news: install.outcome === "failed",

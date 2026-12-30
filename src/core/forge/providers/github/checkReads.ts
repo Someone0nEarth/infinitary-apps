@@ -339,13 +339,11 @@ export class GitHubChecks {
         (run) =>
           !scoped.some((own) => own.workflow_id === run.workflow_id && own.event === run.event),
       )
-      .map(
-        (run): HostWorkflow => ({
-          workflow: run.workflow_id,
-          event: run.event,
-          name: run.name ?? "workflow",
-        }),
-      );
+      .map((run): HostWorkflow => ({
+        workflow: run.workflow_id,
+        event: run.event,
+        name: run.name ?? "workflow",
+      }));
     return awaitingWorkflows(items, usual, firstRead, Date.now());
   }
 

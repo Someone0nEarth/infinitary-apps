@@ -1520,9 +1520,9 @@ export class BesideWindow {
     const welcomed = this.welcomedOn;
     return Boolean(
       welcomed &&
-        on?.welcome === welcomed.welcome &&
-        sameRun(welcomed.run, run) &&
-        sameRun(on.run, run),
+      on?.welcome === welcomed.welcome &&
+      sameRun(welcomed.run, run) &&
+      sameRun(on.run, run),
     );
   }
 

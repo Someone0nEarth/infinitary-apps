@@ -1057,8 +1057,8 @@ export function requiresReasoningWait(
 ): boolean {
   return Boolean(
     (shape?.premium_ask || shape?.escalation) &&
-      (routed.unserveable ||
-        (routed.servedBucket && isDowngrade(routed.bucket, routed.servedBucket))),
+    (routed.unserveable ||
+      (routed.servedBucket && isDowngrade(routed.bucket, routed.servedBucket))),
   );
 }
 
