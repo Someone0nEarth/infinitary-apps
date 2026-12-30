@@ -323,6 +323,7 @@ a part's place of at most 4,096 bytes,
 a link,
 a draft,
 a task key and a live read's ask,
+a pressed direction's words,
 never a caller-chosen action source;
 the only IPC channel it carries is a read's,
 inside that ask.
@@ -335,6 +336,17 @@ A draft only fills the message box, which sends nothing until the captain does, 
 A settle card's fact strip is drawn by a second host of the same kind, read-only and with no actions.
 An open card's live reads, the crewmate's or the first mate's (INF-5531 piece 2, INF-16652), cross the same boundary as a panel's on the phone: the sandboxed body still asks only its parent, through bridge v2's `subscribe` and `unsubscribe`, and the parent answers with the Mac's own subscription owner (`FrameSubscriptions`), catalog and `ReadExecutor`, held to the reads and views the card declared.
 The parent's one new native word is `ask`, which native code passes only while the card grants a read and only on a read's channel (`PhonePanelRequest.cardReads`: the panels' reads, the record's `sql` read and the card list its board read is presented against), never a change, a panel's store, files, background work or integrations.
+One read is the page's own and needs no grant:
+`inf:knowledge:refs`,
+for the standing directions the body names (`docs/knowledge.md`,
+"Directions a card names"),
+which native code passes for an open card's body,
+past ones included,
+and never for a fact strip or a cover.
+The body is told only which ids to link;
+the page keeps the words and hands them to native code only for an id and revision it was answered,
+on the captain's own press,
+so a body's script neither reads a direction nor puts one on the screen.
 Native code decides the grant from the card itself (`CardWebHost.liveReads`): the declaration of the card's author, the crewmate or the first mate, while the card is neither past nor ended, and none for a fact strip or a cover; when a card ends, its body loses each subscription at once, whether it is shown or kept loaded beside the shown card (`PhoneCardBodies.declare`).
 Android's card page holds the same grant and passes `ask` on the same channels (the kit's `PhoneCardReads`, `CardBody`), admitting messages only from its own origin's main frame (`docs/android.md`, "Home").
 The body's network, sandbox tokens, CSP and bridge are unchanged, and a value it reads can leave it only as the Mac's can, through one of its declared effect-free actions.

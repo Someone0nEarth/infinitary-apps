@@ -31,6 +31,7 @@ import { sharePreviewPage } from "../../../src/renderer/src/cards/share/previewP
 import { requestNeeds } from "../../../src/renderer/src/capture/captureGate";
 import { HELD_REQUEST } from "../../../src/renderer/src/plugins/frames/frameCapture";
 import { cardCapture, type CaptureOrder, isChromium } from "./cardCapture";
+import { CardDirections } from "./cardDirections";
 import { pageScheme } from "./pageScheme";
 import { phoneReads } from "./phoneReads";
 import { phonePressRule } from "./pressRule";
@@ -97,6 +98,8 @@ type Input = {
    * page of this card had a capture, so its sends still wait for a press.
    */
   capture?: { offers: boolean; used: boolean };
+  /** The body's standing directions link to their words: a card's own body, never its fact strip or a part's cover. */
+  directions?: boolean;
 } & CardReads;
 /**
  * The Share panel's finished page (docs/card-links.md, "Sharing from a phone"): the copy the computer built, drawn as the
@@ -255,6 +258,9 @@ let heldAnswers: FrameMessage | undefined;
 /** Whether the body's document reuses its last value (`ready`'s `reuseReads`), as the desktop's controller reads it. */
 let reuseReads = false;
 const subscriptions = new FrameSubscriptions(reads.executor, (message) => frame?.contentWindow?.postMessage(message, "*"), () => reuseReads);
+/** The standing directions the body names, told to the document that shows it; none in a fact strip or a part's cover. */
+const directions = new CardDirections(reads.executor, () => { if (documentID) sendEntries(); });
+const sendEntries = () => send({ type: "entries", entries: directions.entries });
 /**
  * The documents this mount's frame showed before its current one, so a message an old document queued before its reload
  * never takes the frame back; bounded, as the Mac's frame controller bounds its own.
@@ -311,6 +317,7 @@ window.addEventListener("message", (event: MessageEvent) => {
     send({ type: "text-scale", scale });
     send({ type: "sites", sites: privateSites });
     if (linked.length > 0) send({ type: "tasks", keys: linked });
+    if (directions.entries.length > 0) sendEntries();
     // INF-1562: a picture comes over the connection and waits while the computer is out of reach, so the body draws
     // and takes its height without it; WebKit's fonts.ready alone would wait for every picture.
     send({ type: "initialize", document: documentID, latePictures: true, ...(input.rebuildsAccessibility ? { rebuildAccessibility: true } : {}) });
@@ -424,8 +431,11 @@ function heed(message: FrameMessage) {
     case "task":
       if (message.gesture === "open" && linked.includes(message.key)) void native({ type: "task", key: message.key }).catch(() => {});
       break;
-    case "entry":
-      void native({ type: "mac-only" }).catch(() => {}); break;
+    case "entry": {
+      const shown = directions.shown(message, pressed());
+      if (shown) void native({ type: "direction", ...shown }).catch(() => {});
+      break;
+    }
     case "annotate": {
       // A selection the captain has not asked to annotate yet only lit itself: the phone's Annotate in its menu asks.
       const words = selectedWords(message) !== undefined;
@@ -543,12 +553,14 @@ async function draw(given: Input, mount: number): Promise<void> {
   if (!value.votes) voteInput = undefined;
   scale = textScale(value.textScale);
   subscriptions.drop();
+  directions.drop();
   heard = undefined;
   declaration = declared(value);
   // The Mac's split: a settle card's fact strip stands beside its choices, and the body shows the rest.
   const split = value.card && takesTaskFacts(value.card) ? splitSettleFacts(value.body) : undefined;
   const marks = (value.marks ?? []).map((mark) => (split && mark > split.at ? mark - split.facts.length : mark));
   linked = value.keys?.length ? taskKeysIn(value.body).filter((key) => value.keys!.includes(key)) : [];
+  if (value.directions) directions.follow(value.body);
   void native({ type: "mounted", facts: split?.facts ?? null }).catch(() => {});
   // INF-3296: the body carries the stamp the bridge's reveal asks for, as the Mac's revision navigation writes it,
   // after every part, so no part's offset moves. A plain-words body is drawn as the Mac draws it, its paragraphs parts.
@@ -735,6 +747,7 @@ window.phoneCard = {
     setCurrentLanguage(value.language ?? "en");
     previewRevision = value.revision ?? 0;
     capture.drawn({ offers: false, used: false });
+    directions.drop();
     documentID = undefined;
     voteInput = undefined;
     input = { body: "", theme: value.theme, fill: [], readOnly: true, actions: [], width: "regular" };

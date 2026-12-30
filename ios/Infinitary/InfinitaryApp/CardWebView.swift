@@ -19,6 +19,8 @@ import SwiftUI
     /// In a cover, where its part last said it stands, which Done hands back to the card.
     private(set) var place: PhoneJSON?
     var notice: String?
+    /// The standing direction whose link was pressed, shown beside it (`phoneCardDirection`).
+    var direction: PhoneCardDirection?
     /// A field in the body holds the keyboard.
     var typing = false
     private(set) var card: PhoneCard
@@ -118,6 +120,8 @@ import SwiftUI
     @ObservationIgnored private var granted: PhoneJSON
     @ObservationIgnored private var hearing: UUID?
     private var grantsReads: Bool { granted != .object([:]) }
+    /// The page follows the standing directions the body names, which it asks for without a grant of the card's.
+    @ObservationIgnored private var followsDirections = false
 
     /// The card changed under the body, as when its author ended it: a read it no longer grants ends at once in the page,
     /// whose body keeps what it drew.
@@ -130,18 +134,20 @@ import SwiftUI
         view.callAsyncJavaScript("window.phoneCard?.reads(value)", arguments: ["value": value], in: nil, in: .page, completionHandler: nil)
     }
 
-    /// While the body may read live, the session hands the page each push and reload its reads read again on.
+    /// While the page reads live, the session hands it each push and reload its reads read again on.
     private func hearReads() {
-        if grantsReads, hearing == nil {
+        let reading = grantsReads || followsDirections
+        if reading, hearing == nil {
             hearing = session.hearReads(push: { [weak self] channel, payload in
-                guard let self, let view = self.view, self.mounted, let value = try? payload.foundation else { return }
+                guard let self, let view = self.view, self.mounted,
+                      self.grantsReads || PhoneCardDirection.pushes.contains(channel), let value = try? payload.foundation else { return }
                 view.callAsyncJavaScript("window.phoneCard?.push(channel, payload)", arguments: ["channel": channel, "payload": value],
                                          in: nil, in: .page, completionHandler: nil)
             }, resync: { [weak self] in
                 guard let self, self.mounted else { return }
                 self.view?.evaluateJavaScript("window.phoneCard?.resync()", completionHandler: nil)
             })
-        } else if !grantsReads, let hearing {
+        } else if !reading, let hearing {
             session.stopHearingReads(hearing); self.hearing = nil
         }
     }
@@ -265,6 +271,7 @@ import SwiftUI
         if !on { voteInput = nil }
         guard mounted, let view else { return }
         mounted = false; bodyReady = false; bodyRead = false
+        direction = nil
         page = Self.pageHTML
         if view.window != nil { loadOnWindow() }
     }
@@ -559,6 +566,7 @@ import SwiftUI
         sentSites = session.privateSites
         if part == .body, case .object(var fields) = input {
             if votes { fields["votes"] = .bool(true) }
+            fields["directions"] = .bool(true)
             var facts: [String: PhoneJSON] = ["actions": .array(card.actions)]
             for key in ["reviewTaskId", "risk"] where card.value[key] != .null { facts[key] = card.value[key] }
             fields["card"] = .object(facts)
@@ -614,7 +622,6 @@ import SwiftUI
             replyHandler(true, nil)
         case "ready": watch.bodyReady(); bodyReady = true; replyHandler(true, nil)
         case "pong": watch.bodyAnswered(Int(payload["seq"].numeric ?? 0)); replyHandler(true, nil)
-        case "mac-only": notice = PhoneMessages.phoneCardWebMacOnly(computer: session.mac.name); replyHandler(true, nil)
         case "mounted":
             watch.pageMounted()
             if part == .body { facts = payload["facts"].text }
@@ -634,6 +641,10 @@ import SwiftUI
         case "task":
             guard let key = payload["key"].text, keys.contains(key) else { replyHandler(nil, PhoneMessages.phoneCardWebCannotDo()); return }
             onTask?(key); replyHandler(true, nil)
+        case "direction":
+            // The page holds the words the computer answered for this body, and sends one on the captain's own press.
+            guard part == .body, let pressed = PhoneCardDirection(payload) else { replyHandler(nil, PhoneMessages.phoneCardWebCannotDo()); return }
+            direction = pressed; replyHandler(true, nil)
         case "image", "demo", "log": presentation = payload; replyHandler(true, nil)
         case "sound":
             // The page checked the clip is one this card's body names; this checks it is a minted clip's name once more.
@@ -687,11 +698,13 @@ import SwiftUI
             }
         case "ask":
             // INF-5531 piece 2: one of the live reads the open card declared, asked as a panel's page asks it, on a read's
-            // channel alone: never a change, a panel's store, files or background work. The page holds the grant.
-            guard grantsReads, let name = payload["channel"].text, let channel = PhonePanelRequest(rawValue: name),
-                  PhonePanelRequest.cardReads.contains(channel) else {
+            // channel alone: never a change, a panel's store, files or background work. The page holds the grant. The page's
+            // own read of the directions its body names needs none, and the body's script cannot ask for it.
+            guard let name = payload["channel"].text, let channel = PhonePanelRequest(rawValue: name),
+                  (grantsReads && PhonePanelRequest.cardReads.contains(channel)) || (part == .body && channel == PhoneCardDirection.ask) else {
                 replyHandler(nil, PhoneMessages.phoneCardWebCannotDo()); return
             }
+            if channel == PhoneCardDirection.ask, !followsDirections { followsDirections = true; hearReads() }
             let args = payload["args"].list
             Task {
                 do { replyHandler(try await session.panelAsk(channel, args).foundation, nil) }
