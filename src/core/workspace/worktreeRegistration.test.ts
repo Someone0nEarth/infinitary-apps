@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { execFile } from "node:child_process";
 import {
   existsSync,
@@ -33,16 +34,16 @@ vi.mock("../utilityQos", async (importOriginal) =>
   (await import("../../../tests/helpers/unclampedQos")).unclampedQos(importOriginal),
 );
 
-/** Called before each git command and file write of the pool; one that never settles is a quit there. */
+/** Called before each git command and file write the process of its context makes; one that never settles is a quit there. */
 const steps = vi.hoisted(() => ({
-  before: undefined as undefined | ((says: string) => Promise<void> | void),
+  process: undefined as undefined | AsyncLocalStorage<(says: string) => Promise<void> | void>,
 }));
 vi.mock("./git", async (load) => {
   const real = await load<typeof import("./git")>();
   return {
     ...real,
     git: async (...args: Parameters<typeof real.git>) => {
-      await steps.before?.(`git ${args[1].slice(0, 2).join(" ")}`);
+      await steps.process?.getStore()?.(`git ${args[1].slice(0, 2).join(" ")}`);
       return real.git(...args);
     },
   };
@@ -52,7 +53,7 @@ vi.mock("node:fs/promises", async (load) => {
   const step =
     <A extends unknown[], R>(name: string, run: (...args: A) => Promise<R>) =>
     async (...args: A): Promise<R> => {
-      await steps.before?.(name);
+      await steps.process?.getStore()?.(name);
       return run(...args);
     };
   return {
@@ -62,6 +63,8 @@ vi.mock("node:fs/promises", async (load) => {
     rm: step("remove", real.rm),
   };
 });
+
+steps.process = new AsyncLocalStorage();
 
 const ENV: NodeJS.ProcessEnv = {
   PATH: process.env.PATH,
@@ -409,48 +412,57 @@ git worktree add -q -b desk ../desk; git -C ../desk config --worktree notes.mine
  * into the pool to the one that makes the copy idle, on one copy holding
  * `EVERYTHING`.
  */
+const LANES = 4;
+
 it("starts the next task as in a new copy after a quit before any step of a return", async () => {
   const stopped: string[] = [];
-  for (let cut = 0, reached = true; reached; cut++) {
-    const at = await place();
-    const { paths, workspace } = service();
-    const first = await closing(
-      workspace,
-      at,
-      EVERYTHING.map((which) => LEFT[which] as Leftover),
-    );
-    let step = -1;
-    let quit = () => {};
-    const quits = new Promise<void>((resolve) => {
-      quit = resolve;
-    });
-    steps.before = (says) => {
-      // The close's own steps come first; its move into the pool begins the return.
-      if (step < 0 && says !== "git worktree move") return;
-      if (step++ < cut) return;
-      if (stopped.length === cut) stopped.push(says);
-      quit();
-      return new Promise<never>(() => {});
-    };
-    const returned = workspace.retireTaskWorktree(first).then(() => workspace.poolSettled());
-    await Promise.race([quits, returned]);
-    steps.before = undefined;
-    reached = stopped.length > cut;
-
-    // A new process has none of the one before it: its queues and what it holds are gone.
-    vi.resetModules();
-    const next = await import("./workspaceService");
-    const rebooted = new next.WorkspaceService(paths);
-    rebooted.sweepPool();
-    await rebooted.poolSettled();
-    const says = `quit before step ${cut}, ${stopped[cut] ?? "none"}`;
-    await expectNextStartsAsNew(rebooted, at, says);
-    const registrations = join(at.project, ".git", "worktrees");
-    for (const id of readdirSync(registrations)) {
-      const copy = readFileSync(join(registrations, id, "gitdir"), "utf8").trimEnd();
-      expect(existsSync(copy), `${id} after ${says}`).toBe(true);
-      expect(readdirSync(join(registrations, id)), says).not.toContain("locked");
-    }
+  for (let first = 0; ; first += LANES) {
+    const cuts = Array.from({ length: LANES }, (_, lane) => first + lane);
+    const quits = await Promise.all(cuts.map(quitBeforeStep));
+    stopped.push(...quits.filter((says) => says !== undefined));
+    if (quits.includes(undefined)) break;
   }
   expect(stopped).toEqual([]);
 }, 240_000);
+
+/** Quits a return before its step `cut`, launches again and checks what is left; answers that step, or undefined past the last. */
+async function quitBeforeStep(cut: number): Promise<string | undefined> {
+  const at = await place();
+  const { paths, workspace } = service();
+  const first = await closing(
+    workspace,
+    at,
+    EVERYTHING.map((which) => LEFT[which] as Leftover),
+  );
+  let step = -1;
+  let stopped: string | undefined;
+  await new Promise<void>((resolve, reject) => {
+    const before = (says: string) => {
+      // The close's own steps come first; its move into the pool begins the return.
+      if (step < 0 && says !== "git worktree move") return;
+      if (step++ < cut) return;
+      stopped ??= says;
+      resolve();
+      return new Promise<never>(() => {});
+    };
+    steps.process
+      ?.run(before, () => workspace.retireTaskWorktree(first).then(() => workspace.poolSettled()))
+      .then(resolve, reject);
+  });
+
+  // A new process has none of the queues of the one that quit.
+  vi.resetModules();
+  const next = await import("./workspaceService");
+  const rebooted = new next.WorkspaceService(paths);
+  rebooted.sweepPool();
+  await rebooted.poolSettled();
+  const says = `quit before step ${cut}, ${stopped ?? "none"}`;
+  await expectNextStartsAsNew(rebooted, at, says);
+  const registrations = join(at.project, ".git", "worktrees");
+  for (const id of readdirSync(registrations)) {
+    const copy = readFileSync(join(registrations, id, "gitdir"), "utf8").trimEnd();
+    expect(existsSync(copy), `${id} after ${says}`).toBe(true);
+    expect(readdirSync(join(registrations, id)), says).not.toContain("locked");
+  }
+  return stopped;
+}

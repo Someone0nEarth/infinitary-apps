@@ -301,7 +301,19 @@ export class WorktreePool {
       // commits it made from the ones it only checked out (`unmergedWork`,
       // #1600); the task before it already had its work saved. Only this
       // tree's log goes: a linked worktree's HEAD log is its own.
-      await git(staging, ["reflog", "expire", "--expire=all", "--expire-unreachable=all", "HEAD"]);
+      // One made in a bare repository, as a computer that runs work clones a project, has none yet.
+      const logged = await git(staging, ["reflog", "exists", "HEAD"]).then(
+        () => true,
+        () => false,
+      );
+      if (logged)
+        await git(staging, [
+          "reflog",
+          "expire",
+          "--expire=all",
+          "--expire-unreachable=all",
+          "HEAD",
+        ]);
       if (!(await this.returnChecks.run(key, () => isReusable(staging, common)))) {
         await this.retire(staging);
         return;
