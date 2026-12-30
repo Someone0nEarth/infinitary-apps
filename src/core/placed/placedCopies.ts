@@ -38,7 +38,12 @@ import {
   type FileCheck,
   retireCopy,
 } from "../computers/copies";
-import { type ClosedCopy, retireClosedCopy, type StayingCopy } from "../computers/copyClose";
+import {
+  type ClosedCopy,
+  notInPlace,
+  retireClosedCopy,
+  type StayingCopy,
+} from "../computers/copyClose";
 import { DeviceOutOfReachError } from "../connection/connection";
 import { ComputerBehindError, contractChange, listsChange } from "../connection/contractChanges";
 import { runtimeRefusal } from "../environments/runtimeFacts";
@@ -1502,6 +1507,13 @@ export class PlacedCopies {
     if (retired.outcome === "kept") throw new Error(retired.reason);
     if (retired.outcome === "removed" && retired.kept)
       this.options.log(`${taskId}'s leftover work there is saved here at ${keptRefFor(taskId)}`);
+    // The feed says it, since a leftover copy may have no task record here to note it on.
+    if (retired.left)
+      this.options.broadcastEvent({
+        type: "firstmate_note",
+        ...saidLine(notInPlace({ name: this.options.deviceName(deviceId) })),
+        taskId,
+      });
     const placement = this.options.tasks.get(taskId)?.placement;
     if (placement)
       this.options.tasks.placement.releasePlacement(taskId, placement.snapshot.orderId, "ended");

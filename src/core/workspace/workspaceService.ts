@@ -60,7 +60,6 @@ import {
   copyToCleanUp,
   type FolderLeft,
   folderAtCopy,
-  forgetCopy,
   holds,
   type MovedCopyEnd,
   markCopy,
@@ -134,6 +133,8 @@ export type TaskWorkspace = {
   repoDir: string;
   /** How a dispatch got this tree; absent on a tree that was already there. */
   acquired?: WorktreeAcquisition;
+  /** The commits a clone that is not there brought home off the branch (`copyToCleanUp`). */
+  strays?: string[];
   /** The folder is a repository itself and no task's copy, as `workspaceAt` read it. */
   standsAlone?: true;
 };
@@ -1320,9 +1321,9 @@ export class WorkspaceService {
    * `keepBranch` removes only the tree: the branch is the copy this Mac
    * holds of a task that runs on another computer (docs/helper.md,
    * "Moving a task off a computer that is out of reach").
-   * A folder that is not the task's own copy (`folderAtCopy`), or that git
-   * cannot read as one, stays as it is, and the answer says so; the task's
-   * branch goes all the same, unless a moved copy has it checked out.
+   * A folder that is not the task's own copy (`folderAtCopy`) stays as it
+   * is, and the answer says so; the task's branch goes all the same, unless
+   * a moved copy has it checked out.
    */
   async removeTaskWorktree(
     workspace: TaskWorkspace,
@@ -1334,8 +1335,7 @@ export class WorkspaceService {
     // that folder with everything in it (INF-585).
     if (!workspace.cwd || holds(workspace.cwd, workspace.repoDir)) return;
     await refuseMounts(workspace.cwd);
-    const at = await folderAtCopy(workspace);
-    if (at === "foreign" || at === "unread") return this.leaveFolder(workspace, options);
+    if ((await folderAtCopy(workspace)) === "foreign") return this.leaveFolder(workspace, options);
     if (taskCloneAt(workspace.cwd)) {
       await this.takeFromPath(workspace.cwd);
       await forgetTaskClone(workspace.cwd);
@@ -1377,7 +1377,6 @@ export class WorkspaceService {
     // i18n-exempt: a log line
     console.warn(`[workspace] left ${cwd}: it is not the task's own copy`);
     await forgetTaskClone(cwd);
-    await forgetCopy(cwd);
     if (!keepBranch && branch) {
       const gone = await removeLeftBranch(repoDir, branch).catch(() => false);
       if (gone) await releaseTaskRemote(repoDir, branch).catch(() => undefined);
