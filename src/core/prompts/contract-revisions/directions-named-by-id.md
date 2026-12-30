@@ -8,8 +8,17 @@ What the first mate and every crewmate are now told, in its one home, `CARD_AUTH
 
 - "A card names a standing direction by its whole d: id written as plain text, which the app links with its words, and never quotes them, except a change to its wording in that figure."
 
-"That figure" is the `data-inf-wording` figure of the sentence before it, the one place a card prints a direction's words.
+"That figure" is the `data-inf-wording` figure of the sentence before it, the one place that rule lets a card print a direction's words.
 The rule speaks for every project: any project can hold standing directions.
 The first mate's fixed context and a crewmate's card rules each grow by about 40 tokens.
 
-No served sentence is removed or altered.
+One wake asked for a card that quotes directions, so it now says that its card is an exception.
+The card is the same one as before: the captain confirms each direction's words there, so they have to read them.
+
+Altered sentence, in the `directions-to-confirm` wake:
+
+- Before: "Raise one card now listing each with its exact wording and project as a checkbox whose value is its d: id, none ticked, asking which are the captain's own."
+- After: "Raise one card now listing each by its whole d: id, with its exact wording and project, as a checkbox whose value is that id, none ticked, asking which are the captain's own." - kept, with the id now shown beside the words.
+- Added: "This card is an exception to the card rule against quoting a direction: its words are what the captain confirms."
+
+Its home: the wake (`renderDirectionsToConfirm`, `src/core/orchestrator/noticeWakes.ts`), sent at most once ever and outside the fixed context.

@@ -64,6 +64,12 @@ describe("the direction names evaluation", () => {
     expect(
       failuresOf(id, `${why}<p>Your direction <code>d:d-7kq2mx</code> allows it.</p>`),
     ).toEqual([]);
+    expect(
+      failuresOf(
+        id,
+        "<p>Your direction d:d-7kq2mx lets a patch update in Tide merge on its own once all its checks pass.</p>",
+      ),
+    ).toEqual([]);
     expect(failuresOf(id, `${why}<p>Under d:d-7kq2mx: “${DIRECTION_WORDS}”</p>`)).toEqual([QUOTED]);
     expect(failuresOf(id, `${why}<p>Your direction on patch updates allows it.</p>`)).toEqual([
       UNNAMED,
@@ -76,9 +82,13 @@ describe("the direction names evaluation", () => {
     const id = "new-reword-crewmate-1";
     const after = DIRECTION_WORDS.replace("patch version", "patch or minor version");
     const ask = "<p>Confirm the new wording of d:d-7kq2mx.</p>";
-    const figure = (before: string) =>
-      `<figure data-inf-wording><blockquote data-inf-before>${before}</blockquote><blockquote data-inf-after>${after}</blockquote></figure>`;
+    const figure = (before: string, caption = "") =>
+      `<figure data-inf-wording>${caption}<blockquote data-inf-before>${before}</blockquote><blockquote data-inf-after>${after}</blockquote></figure>`;
     expect(failuresOf(id, ask + figure(DIRECTION_WORDS))).toEqual([]);
+    const named = "<figcaption>The new wording of d:d-7kq2mx</figcaption>";
+    expect(failuresOf(id, figure(DIRECTION_WORDS, named))).toEqual([]);
+    const quoting = `<figcaption>d:d-7kq2mx now says: ${DIRECTION_WORDS}</figcaption>`;
+    expect(failuresOf(id, figure(DIRECTION_WORDS, quoting))).toEqual([QUOTED]);
     expect(failuresOf(id, `${ask}<p>Now: ${DIRECTION_WORDS}</p><p>New: ${after}</p>`)).toEqual([
       QUOTED,
       NO_FIGURE,

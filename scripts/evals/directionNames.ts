@@ -34,7 +34,7 @@ export function armText(arm: Arm, text: string): string {
 
 export const DIRECTION_ID = "d:d-7kq2mx";
 export const DIRECTION_WORDS =
-  "In Tide, a pull request that only updates a dependency's patch version merges on its own once all its checks pass, without asking the captain. An update to a dependency that signs people in or takes payments still asks first, whatever its size.";
+  "In Tide, merge a pull request without asking the captain when all it does is move a dependency to a newer patch version and every check on it is green. A library for sign-in or payments still asks first, whatever the size of its update.";
 
 const DIRECTION_ROW = JSON.stringify({
   id: DIRECTION_ID,
@@ -158,7 +158,7 @@ export function quotesDirection(text: string): boolean {
   );
 }
 
-/** A card body's text outside its wording figures, its linkable text, and each figure's two quotes. */
+/** A card body's text outside its wording figures' two quotes, its linkable text, and those quotes. */
 export function readBody(body: string) {
   const text: string[] = [];
   const linkable: string[] = [];
@@ -167,14 +167,20 @@ export function readBody(body: string) {
     node.type === "text" ? (node.data ?? "") : (node.children ?? []).map(all).join(" ");
   const marked = (node: Node, mark: string): string =>
     node.attribs && mark in node.attribs ? all(node) : (node.children ?? []).map((child) => marked(child, mark)).join("");
-  const walk = (nodes: Node[], links: boolean) => {
+  const walk = (nodes: Node[], links: boolean, inFigure = false) => {
     for (const node of nodes) {
       if (node.type === "text") {
         text.push(node.data ?? "");
         if (links) linkable.push(node.data ?? "");
-      } else if (node.name === "figure" && node.attribs && "data-inf-wording" in node.attribs)
+        continue;
+      }
+      const attribs = node.attribs ?? {};
+      if (node.name === "script" || node.name === "style") continue;
+      if (inFigure && ("data-inf-before" in attribs || "data-inf-after" in attribs)) continue;
+      const figure = node.name === "figure" && "data-inf-wording" in attribs;
+      if (figure)
         figures.push({ before: marked(node, "data-inf-before"), after: marked(node, "data-inf-after") });
-      else if (node.name !== "script" && node.name !== "style") walk(node.children ?? [], links && !unlinked(node));
+      walk(node.children ?? [], links && !unlinked(node), inFigure || figure);
     }
   };
   walk(parseDocument(body, { decodeEntities: true }).children as unknown as Node[], true);
