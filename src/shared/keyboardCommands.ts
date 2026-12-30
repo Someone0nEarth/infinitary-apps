@@ -1366,7 +1366,7 @@ export const KEYBOARD_COMMANDS = {
     scope: "window",
     runs: "shell",
     repeat: false,
-    risk: "none",
+    risk: "edit",
     keys: [],
     get searchWords() {
       return searchWords(m.commandCardsUndoWords());
