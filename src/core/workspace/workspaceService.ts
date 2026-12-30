@@ -33,6 +33,7 @@ import {
 } from "./changeReading";
 import { CLONE_SETTINGS_FOLDER } from "./cloneSettings";
 import { CopyInUse, renameRefusal } from "./copyInUse";
+import { forgetCopy } from "./copyNote";
 import { DefaultRepo } from "./defaultRepo";
 import { deleteTree, removeInPlace } from "./deleteTree";
 import {
