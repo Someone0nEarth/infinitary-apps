@@ -85,9 +85,11 @@ import {
   taskOfBranch,
 } from "./taskBranches";
 import {
+  AnotherInClonesPlace,
   bindCloneRemote,
   bringTaskBranch,
   checkOutClone,
+  forgetReplacedClone,
   forgetTaskClone,
   giveToClone,
   makeTaskClone,
@@ -1270,7 +1272,10 @@ export class WorkspaceService {
     const cwd = join(this.paths.worktreesDir, name);
     try {
       await assertCheckoutRoot(cwd);
-      await syncTaskClone(cwd);
+      await syncTaskClone(cwd).catch((caught) => {
+        // A cleanup leaves that folder, and saves what the clone had brought home.
+        if (!(caught instanceof AnotherInClonesPlace)) throw caught;
+      });
       const repoDir = await repositoryAt(cwd);
       let branch = "";
       try {
@@ -1377,7 +1382,7 @@ export class WorkspaceService {
   ): Promise<FolderLeft> {
     // i18n-exempt: a log line
     console.warn(`[workspace] left ${cwd}: it is not the task's own copy`);
-    await forgetTaskClone(cwd);
+    await forgetReplacedClone(cwd);
     if (!keepBranch && branch) {
       const gone = await removeLeftBranch(repoDir, branch).catch(() => false);
       if (gone) await releaseTaskRemote(repoDir, branch).catch(() => undefined);
