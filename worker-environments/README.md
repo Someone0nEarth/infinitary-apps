@@ -432,7 +432,7 @@ With the original whole-check deadline, Tart's start and pause checks timed out.
 [`drivers/container`](drivers/container/main.ts) drives the `docker`, `podman` and Apple `container` command lines.
 
 [`drivers/windows`](drivers/windows/main.ts) gives each environment a Linux of its own on a Windows PC, with `wsl.exe` or Hyper-V.
-Both need Node.js 24 and no npm packages.
+They and the cloud driver need Node.js 24 and no npm packages.
 
 | | Docker and Podman | Apple container | WSL | Hyper-V |
 | --- | --- | --- | --- | --- |
