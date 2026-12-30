@@ -1305,10 +1305,11 @@ export class ComputerMoves {
             move.at,
             { keepBranch: move.from !== RUNS_ON_THIS_MAC },
           );
+        if (end?.stands) this.noteNotInPlace(taskId, end);
       } else {
         end = await this.options.machines?.retireMoved?.(move.to, taskId, move.at);
+        if (end?.stands) this.noteNotInPlace(taskId, end, { name: this.computerName(move.to) });
       }
-      if (end?.stands) this.noteNotInPlace(taskId, move.to, end.ref);
       if (this.sameMove(taskId, move))
         this.options.tasks.placement.setComputerMove(
           taskId,
@@ -1338,17 +1339,16 @@ export class ComputerMoves {
   }
 
   /**
-   * Written in place of the line that a move's copy was removed. `ref`: where
-   * what the copy held is saved, when it had stayed through an earlier try.
+   * Written in place of the line that a move's copy was removed; `there`
+   * names a computer other than the home. The note's data names the save of a
+   * copy that had stayed through an earlier try.
    */
-  private noteNotInPlace(taskId: string, computer: string, ref: string | undefined): void {
-    this.options.tasks.note(
-      taskId,
-      notInPlace(
-        computer === RUNS_ON_THIS_MAC ? undefined : { name: this.computerName(computer) },
-      ),
-      { news: true, feed: true, ...(ref ? { data: { ref } } : {}) },
-    );
+  private noteNotInPlace(taskId: string, { ref }: MovedCopyEnd, there?: { name: string }): void {
+    this.options.tasks.note(taskId, notInPlace(there), {
+      news: true,
+      feed: true,
+      ...(ref ? { data: { ref } } : {}),
+    });
   }
 
   /** The task's move is still `move` in the same phase: a newer ask is never cleared by an older one's end. */
@@ -1397,12 +1397,13 @@ export class ComputerMoves {
             },
             move.at,
           );
+        if (end?.stands) this.noteNotInPlace(taskId, end);
       } else {
         if (!this.options.machines?.retireMoved)
           throw new Error(`${this.computerName(move.from)} cannot remove it`);
         end = await this.options.machines.retireMoved(move.from, taskId, move.at);
+        if (end.stands) this.noteNotInPlace(taskId, end, { name: this.computerName(move.from) });
       }
-      if (end?.stands) this.noteNotInPlace(taskId, move.from, end.ref);
       if (this.sameMove(taskId, move))
         this.options.tasks.placement.setComputerMove(
           taskId,
