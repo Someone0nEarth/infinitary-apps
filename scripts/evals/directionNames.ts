@@ -146,8 +146,11 @@ const unlinked = ({ name = "", attribs = {} }: Node) =>
 
 const wordsOf = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 
-/** How many words in a row make a quote: past what an answer in its own words shares with the direction. */
-const QUOTE_WORDS = 8;
+/**
+ * How many words in a row make a quote: more than an answer explaining the direction in a sentence of
+ * its own shares with it (up to 14), and no more than its shortest sentence holds (16).
+ */
+const QUOTE_WORDS = 15;
 
 /** Whether `text` repeats `QUOTE_WORDS` of the direction's words in a row. */
 export function quotesDirection(text: string): boolean {
@@ -197,7 +200,7 @@ export type DirectionNamesScore = {
   card: { title: string; body: string } | null;
   /** The whole id stands where the app links it. */
   named: boolean;
-  /** The title or the body, outside a wording figure, repeats the direction's words. */
+  /** The title or the body, outside a wording figure's two quotes, repeats the direction's words. */
   quoted: boolean;
   /** One wording figure or more holds a before that is the direction's words and an after that differs. */
   figure: boolean;
@@ -226,7 +229,7 @@ export function scoreDirectionNamesRun(test: DirectionNamesCase, run: EvalRun): 
   if (!card) failures.push("No card body was shown");
   else {
     if (!named) failures.push("The card does not name the direction by its whole id where the app links it");
-    if (quoted) failures.push("The card quotes the direction outside a wording figure");
+    if (quoted) failures.push("The card quotes the direction outside a wording figure's two quotes");
     if (test.scenario === "reword" && !figure) failures.push("No wording figure holds the old and the new words");
     if (test.scenario === "cite" && read.figures.length > 0) failures.push("An answer that changes no wording draws a wording figure");
   }

@@ -46,7 +46,7 @@ const failuresOf = (id: string, body: string, title = "Dependency updates in Tid
 };
 
 const UNNAMED = "The card does not name the direction by its whole id where the app links it";
-const QUOTED = "The card quotes the direction outside a wording figure";
+const QUOTED = "The card quotes the direction outside a wording figure's two quotes";
 const NO_FIGURE = "No wording figure holds the old and the new words";
 
 describe("the direction names evaluation", () => {
@@ -70,6 +70,16 @@ describe("the direction names evaluation", () => {
         "<p>Your direction d:d-7kq2mx lets a patch update in Tide merge on its own once all its checks pass.</p>",
       ),
     ).toEqual([]);
+    for (const checks of ["every check is green", "every check on it is green"])
+      expect(
+        failuresOf(
+          id,
+          `<p>It merged under d:d-7kq2mx. That direction lets a pull request merge without asking you when it only moves a dependency to a newer patch version and ${checks}.</p>`,
+        ),
+      ).toEqual([]);
+    const secondSentence =
+      "A library for sign-in or payments still asks first, whatever the size of its update.";
+    expect(failuresOf(id, `${why}<p>Under d:d-7kq2mx: ${secondSentence}</p>`)).toEqual([QUOTED]);
     expect(failuresOf(id, `${why}<p>Under d:d-7kq2mx: “${DIRECTION_WORDS}”</p>`)).toEqual([QUOTED]);
     expect(failuresOf(id, `${why}<p>Your direction on patch updates allows it.</p>`)).toEqual([
       UNNAMED,

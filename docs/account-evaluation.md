@@ -882,7 +882,7 @@ No turn says how a card names a direction, so only the served rules decide.
 Arm `old` serves every author's words with the sentence taken out and arm `new` as committed; a case whose served text does not match its arm is refused before any model is called.
 `DIRECTION_NAMES_ARMS` names a round's arms (default `old,new`) and `DIRECTION_NAMES_RUNS` its runs of each case (default 3, at most 5); the default round is 24 cases.
 A case passes when the last card shown holds the whole id in text the card frame links,
-repeats no eight of the direction's words in a row outside a wording figure,
+repeats no fifteen of the direction's words in a row outside a wording figure's two quotes,
 and,
 for `reword` alone,
 draws that figure with the old and the new words.
