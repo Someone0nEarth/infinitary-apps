@@ -47,12 +47,14 @@ export function phoneCardDirectionControls(core: Core, library: () => Promise<un
         body:
           `<p>This release waits for you under your direction d:${SHORT.id}.</p>` +
           `<p>Its survey followed d:${LONG.id}, and d:${UNKNOWN} names nothing kept here.</p>` +
-          // Written with no `d:`, so the line that names the focused link never becomes a link itself.
-          "<p data-at hidden></p>" +
-          "<script>addEventListener('focusin', function (event) {" +
-          "var at = document.querySelector('[data-at]');" +
-          "at.hidden = !event.target.matches(':focus-visible');" +
-          "at.textContent = 'focused: ' + event.target.getAttribute('aria-label').replace('d:', '');" +
+          // Written with no `d:`, so the line that names the focused link never becomes a link itself. It always takes its
+          // room: on iPhone, a line that appears on focus reached XCTest only after the next Tab had left the link.
+          "<p data-at>&nbsp;</p>" +
+          "<script>var at = document.querySelector('[data-at]');" +
+          "addEventListener('pointerdown', function () { at.textContent = '\u00a0'; });" +
+          "addEventListener('focusin', function (event) {" +
+          "at.textContent = event.target.matches(':focus-visible')" +
+          " ? 'focused: ' + event.target.getAttribute('aria-label').replace('d:', '') : '\u00a0';" +
           "});</script>",
         actions: [{ id: "seen", label: "Got it", default: true }],
       });
