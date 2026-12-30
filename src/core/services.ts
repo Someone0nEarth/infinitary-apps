@@ -1009,11 +1009,7 @@ async function buildServices(
     calls,
   });
   return {
-    ...start.services,
-    ...record.services,
-    ...work.services,
-    ...reach.services,
-    ...end.services,
+    paths,
     containerApps: (deviceId, guests) =>
       containerAppsOf(deviceId, {
         guests: Boolean(guests),
@@ -1022,6 +1018,11 @@ async function buildServices(
       }),
     someoneHere,
     unsentWords,
+    ...start.services,
+    ...record.services,
+    ...work.services,
+    ...reach.services,
+    ...end.services,
     cardFiles: homeCardFileReads((cardId) => cardStore.get(cardId), paths, files),
     cardDrafts,
     captainPlaces,
@@ -1094,6 +1095,7 @@ async function buildServices(
     settingPress,
     teamQueueLeft,
     ...ownBatches,
+    workspace,
     secrets,
     secretBrings,
     keptFiles,
