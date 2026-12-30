@@ -409,7 +409,7 @@ The numbered checks:
 10. Reach one of the orchestrator's services from inside.
 11. Find the environment by owner, then destroy it.
 
-The named checks hold the six rules, the exec face's promises, files over exec, an image with a user of its own, and the start of a stopped environment.
+The named checks hold the six rules, the exec face's promises, files over exec, an image with a user of its own, the start of a stopped environment, and pause then resume.
 An optional capability is checked whenever a driver claims it, and reported as not claimed otherwise.
 The kit normally gives a check ten minutes. For a VM that stops without a lease, first boot, shutdown and restart each have that budget. The pause check gives first boot and pause-through-resume separate budgets. This lets an offline guest boot twice without changing the isolation it is asked to enforce.
 
@@ -426,6 +426,8 @@ These runs use only the standalone directory. The drivers and the container and 
 With the original whole-check deadline, Tart's start and pause checks timed out. The same start check took 287 seconds across two healthy offline boots and a shutdown on the passing rerun. The explicit no-network check also passed on that rerun; no check was skipped.
 
 ## The drivers in this folder
+
+### Containers, WSL and Hyper-V
 
 [`drivers/container`](drivers/container/main.ts) drives the `docker`, `podman` and Apple `container` command lines.
 
