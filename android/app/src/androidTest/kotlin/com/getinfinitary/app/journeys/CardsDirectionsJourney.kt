@@ -1,9 +1,13 @@
 package com.getinfinitary.app.journeys
 
+import android.app.LocaleManager
+import android.graphics.Rect
+import android.os.LocaleList
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiObject2
 import org.junit.Assert.assertEquals
@@ -22,7 +26,7 @@ import org.junit.runner.RunWith
  * other stays text; a tap shows the direction's id, facts and whole words beside its link, and no Open in Knowledge while
  * the computer serves no Knowledge panel; the long one scrolls to its last line; Tab reaches the link, Enter shows its
  * words and Escape closes them; once Knowledge is served, Open in Knowledge puts its browser at the front of Home on that
- * direction; and the card brought back as a past card links the id too.
+ * direction; the card brought back as a past card links the id too; and in Arabic the words still open by their link.
  */
 @RunWith(AndroidJUnit4::class)
 class CardsDirectionsJourney : CardBodyJourney() {
@@ -44,14 +48,11 @@ class CardsDirectionsJourney : CardBodyJourney() {
         assertTrue("An id the computer does not know stays text", link(fixture.getString("unknown")) == null)
 
         // Section: a tap shows the words beside the link, with no way to a Knowledge panel the computer does not serve.
-        val place = requireLink(short).visibleBounds
-        showDirection(short, shortWords)
+        val place = showDirection(short, shortWords)
         val facts = requireVisible(By.res("card-direction-facts")).text
         assertTrue("The facts read \"$facts\"", facts.startsWith("Everywhere\u2003Instruction"))
         requireAbsent(By.res("card-direction-open"), "No Knowledge panel is served yet")
-        val popover = requireVisible(By.res("card-direction")).visibleBounds
-        val near = (80 * instrumentation.targetContext.resources.displayMetrics.density).toInt()
-        assertTrue("The words are not beside their link: $place, $popover", popover.top - place.bottom in 0..near || place.top - popover.bottom in 0..near)
+        requireBeside(place)
         picture("1-words-beside-the-link")
         closeWithEscape()
 
@@ -108,6 +109,36 @@ class CardsDirectionsJourney : CardBodyJourney() {
         waitForShownBodyRevealed()
         showDirection(short, shortWords)
         picture("7-past-card")
+        closeWithEscape()
+
+        // Section: right to left, the words open by their link, not at its mirrored place.
+        home("direction-card-lead")
+        try {
+            appLanguage("ar")
+            waitForShownBodyRevealed()
+            requireBeside(showDirection(short, shortWords) { By.textContains(it).clickable(true) })
+            picture("8-arabic")
+            closeWithEscape()
+        } finally {
+            appLanguage("")
+        }
+    }
+
+    /** The app's own language, as its page in Android's Settings sets it, which draws the open window again; empty is the system's. */
+    private fun appLanguage(tags: String) {
+        instrumentation.runOnMainSync {
+            instrumentation.targetContext.getSystemService(LocaleManager::class.java).applicationLocales = LocaleList.forLanguageTags(tags)
+        }
+        CardNodes.awaitSettled()
+    }
+
+    private fun requireBeside(place: Rect) {
+        val popover = requireVisible(By.res("card-direction")).visibleBounds
+        val near = (80 * instrumentation.targetContext.resources.displayMetrics.density).toInt()
+        assertTrue(
+            "The words are not beside their link: $place, $popover",
+            (popover.top - place.bottom in 0..near || place.top - popover.bottom in 0..near) && place.centerX() in popover.left..popover.right,
+        )
     }
 
     /** The shown body's link for a direction, by the name a screen reader reads. */
@@ -120,10 +151,15 @@ class CardsDirectionsJourney : CardBodyJourney() {
         return link(id) ?: run { fail("$id is no link\n${dump()}"); error("unreachable") }
     }
 
-    private fun showDirection(id: String, words: String) {
-        requireLink(id).tapWhenStill()
+    /** Presses the link of `id`, checks its words and answers where the link stood; `named` finds it in another language. */
+    private fun showDirection(id: String, words: String, named: ((String) -> BySelector)? = null): Rect {
+        if (named != null) CardNodes.waitUntil(20_000) { shownBody()?.findObject(named(id)) != null }
+        val link = named?.let { shownBody()?.findObject(it(id)) } ?: requireLink(id)
+        val place = link.visibleBounds
+        link.tapWhenStill()
         assertEquals(id, requireVisible(By.res("card-direction-id"), "the words of $id").text)
         assertEquals(words, requireVisible(By.res("card-direction-words")).text)
+        return place
     }
 
     /** Whether the popover's words stand at their end: Compose offers no scroll forward there. */

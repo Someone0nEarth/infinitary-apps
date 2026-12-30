@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -23,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
@@ -69,39 +71,42 @@ internal fun CardDirectionPopover(direction: PhoneCardDirection, open: (() -> Un
     val bottom = window.height - insets.getBottom(density)
     var link by remember(direction) { mutableStateOf<Rect?>(null) }
     val keys = remember(direction) { FocusRequester() }
-    Box(
-        Modifier.absoluteOffset(direction.left.dp, direction.top.dp)
-            .size((direction.right - direction.left).coerceAtLeast(1f).dp, (direction.bottom - direction.top).coerceAtLeast(1f).dp)
-            .onGloballyPositioned { link = it.boundsInWindow() },
-    ) {
-        val at = link ?: return@Box
-        val under = at.bottom + MIN_ROOM.value * density.density <= bottom || at.top - top < bottom - at.bottom
-        val room = (if (under) bottom - at.bottom else at.top - top) - gap * 2
-        Popup(remember(under, gap) { BesideLink(under, gap) }, onDismissRequest = close, properties = PopupProperties(focusable = true)) {
-            LaunchedEffect(direction) { runCatching { keys.requestFocus() } }
-            val shape = RoundedCornerShape(PhoneTheme.cardRadius)
-            Column(
-                Modifier.widthIn(max = minOf(320.dp, with(density) { (window.width - gap * 2).toDp() })).heightIn(max = with(density) { room.coerceAtLeast(0f).toDp() })
-                    .shadow(12.dp, shape, ambientColor = palette.background, spotColor = palette.background)
-                    .background(palette.panel, shape).border(1.dp, palette.lineStrong, shape)
-                    .onKeyEvent { event ->
-                        val act = when (event.key) { Key.Escape -> close; Key.Enter, Key.NumPadEnter -> open; else -> null }
-                        if (act != null && event.type == KeyEventType.KeyDown) act()
-                        act != null
+    // The link's place counts from the body's physical left, while a Box starts at the right in Arabic.
+    Box(Modifier.fillMaxWidth()) {
+        Box(
+            Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset(direction.left.dp, direction.top.dp)
+                .size((direction.right - direction.left).coerceAtLeast(1f).dp, (direction.bottom - direction.top).coerceAtLeast(1f).dp)
+                .onGloballyPositioned { link = it.boundsInWindow() },
+        ) {
+            val at = link ?: return@Box
+            val under = at.bottom + MIN_ROOM.value * density.density <= bottom || at.top - top < bottom - at.bottom
+            val room = (if (under) bottom - at.bottom else at.top - top) - gap * 2
+            Popup(remember(under, gap) { BesideLink(under, gap) }, onDismissRequest = close, properties = PopupProperties(focusable = true)) {
+                LaunchedEffect(direction) { runCatching { keys.requestFocus() } }
+                val shape = RoundedCornerShape(PhoneTheme.cardRadius)
+                Column(
+                    Modifier.widthIn(max = minOf(320.dp, with(density) { (window.width - gap * 2).toDp() })).heightIn(max = with(density) { room.coerceAtLeast(0f).toDp() })
+                        .shadow(12.dp, shape, ambientColor = palette.background, spotColor = palette.background)
+                        .background(palette.panel, shape).border(1.dp, palette.lineStrong, shape)
+                        .onKeyEvent { event ->
+                            val act = when (event.key) { Key.Escape -> close; Key.Enter, Key.NumPadEnter -> open; else -> null }
+                            if (act != null && event.type == KeyEventType.KeyDown) act()
+                            act != null
+                        }
+                        .focusRequester(keys).focusable()
+                        .semantics { testTagsAsResourceId = true; paneTitle = direction.id }
+                        .testTag("card-direction").padding(PhoneTheme.space4),
+                    verticalArrangement = Arrangement.spacedBy(PhoneTheme.space3),
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(direction.id, style = PhoneFonts.mono, color = palette.muted, modifier = Modifier.testTag("card-direction-id"))
+                        Text(direction.facts, style = PhoneFonts.caption, color = palette.muted, modifier = Modifier.testTag("card-direction-facts"))
                     }
-                    .focusRequester(keys).focusable()
-                    .semantics { testTagsAsResourceId = true; paneTitle = direction.id }
-                    .testTag("card-direction").padding(PhoneTheme.space4),
-                verticalArrangement = Arrangement.spacedBy(PhoneTheme.space3),
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(direction.id, style = PhoneFonts.mono, color = palette.muted, modifier = Modifier.testTag("card-direction-id"))
-                    Text(direction.facts, style = PhoneFonts.caption, color = palette.muted, modifier = Modifier.testTag("card-direction-facts"))
+                    Box(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).testTag("card-direction-scroll")) {
+                        Text(direction.text, style = PhoneFonts.callout.ownDirectionFromLeading(), color = palette.text, modifier = Modifier.testTag("card-direction-words"))
+                    }
+                    if (open != null) PhoneButton(PhoneMessages.`phoneCardDirectionOpen`(), tag = "card-direction-open", onClick = open)
                 }
-                Box(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).testTag("card-direction-scroll")) {
-                    Text(direction.text, style = PhoneFonts.callout.ownDirectionFromLeading(), color = palette.text, modifier = Modifier.testTag("card-direction-words"))
-                }
-                if (open != null) PhoneButton(PhoneMessages.`phoneCardDirectionOpen`(), tag = "card-direction-open", onClick = open)
             }
         }
     }

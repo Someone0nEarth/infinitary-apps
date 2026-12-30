@@ -51,6 +51,8 @@ private struct PhoneCardDirectionPopover: ViewModifier {
                 } : nil, close: { host.direction = nil })
             }
         }
+        // A card that leaves the front never brings the words back by itself.
+        .onChange(of: shown) { _, shown in if !shown { host.direction = nil } }
     }
 }
 

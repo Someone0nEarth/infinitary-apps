@@ -424,7 +424,7 @@ and stops when the card closes.
 A tap opens a native popover by the link with the summary's head, the whole words, which scroll inside it when long, and Open in Knowledge.
 That button puts the Knowledge browser up on Home at the direction, and is there only while the computer serves the Knowledge panel.
 With a keyboard, Tab reaches the link, Return or Enter shows the popover, a second one presses Open in Knowledge, and Escape closes it.
-The words reach native code only with the captain's own press on a link the page made; the body never holds them.
+The words reach native code only right after the captain's own press in the card, on a link or elsewhere in it, and only for an id the computer answered; the body never holds them.
 An id the computer does not answer stays text, and so does every id on a computer too old to answer.
 Findings and concepts stay text on the phones, and so do the ids in Activity and on a card's fact strip.
 A card opened over a task's browser shows the words without the button, since Home is behind it.
@@ -468,11 +468,9 @@ Proactive correction notices, cross-project reads, binary evidence, automatic ex
 - Directions a card names:
   `src/core/knowledge/directionRefs.bounded.test.ts` which direction an id names for each reader and the revision it shows,
   `src/renderer/src/plugins/frames/frameEntryPoint.bounded.test.ts` that a card's page reaches only what it was told,
-  that a card's page reaches only what it was told,
   `src/renderer/src/plugins/reads/cardDirections.bounded.test.ts` that a phone shows only what the computer answered for that card, on a press,
   `src/core/orchestrator/settleWords.directions.test.ts` the merge lines' words,
   `tests/browser/card-direction-links.test.ts` the bridge's links and gestures,
-  the bridge's links and gestures,
   `tests/browser/phone-card-directions.test.ts` the phones' card page from its read to the tap,
   each kit's `PhoneCardDirection` tests the message native code takes and refuses,
   the phones' `cards-directions` part the popover, its keys and Open in Knowledge,

@@ -345,8 +345,11 @@ past ones included,
 and never for a fact strip or a cover.
 The body is told only which ids to link;
 the page keeps the words and hands them to native code only for an id and revision it was answered,
-on the captain's own press,
-so a body's script neither reads a direction nor puts one on the screen.
+and only right after a press by the captain in the card.
+Any such press counts, as it does for a link or a draft,
+so a body's script can bring up the words of a direction its body names after a tap elsewhere in it,
+though it never reads them;
+the page keeps the place it names inside the body's view.
 Native code decides the grant from the card itself (`CardWebHost.liveReads`): the declaration of the card's author, the crewmate or the first mate, while the card is neither past nor ended, and none for a fact strip or a cover; when a card ends, its body loses each subscription at once, whether it is shown or kept loaded beside the shown card (`PhoneCardBodies.declare`).
 Android's card page holds the same grant and passes `ask` on the same channels (the kit's `PhoneCardReads`, `CardBody`), admitting messages only from its own origin's main frame (`docs/android.md`, "Home").
 The body's network, sandbox tokens, CSP and bridge are unchanged, and a value it reads can leave it only as the Mac's can, through one of its declared effect-free actions.

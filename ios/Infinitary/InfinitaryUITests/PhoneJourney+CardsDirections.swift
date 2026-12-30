@@ -9,7 +9,8 @@ extension PhoneJourney {
     /// link and the other stays text; a tap shows the direction's id, facts and whole words beside its link, and no Open
     /// in Knowledge while the computer serves no Knowledge panel; the long one scrolls to its last line; Tab reaches the
     /// link, Return shows its words and Escape closes them; once Knowledge is served, Open in Knowledge puts its browser
-    /// at the front of Home on that direction; and the card brought back as a past card links the id too.
+    /// at the front of Home on that direction; the card brought back as a past card links the id too;
+    /// and in Arabic the words still open by their link.
     func testCardDirections() async throws {
         try await launchJoined()
         let fixture = try await home("direction-card")
@@ -91,11 +92,21 @@ extension PhoneJourney {
         XCTAssertTrue(directionLink(short).waitForPresence(timeout: 20), app.debugDescription)
         try await pressDirectionLink(short, words: try words("shortWords"))
         picture("7-past-card")
+
+        // Section: right to left, the words open by their link, not at its mirrored place.
+        _ = try await home("direction-card-lead")
+        try await relaunch(["-AppleLanguages", "(ar)", "-AppleLocale", "ar"])
+        waitForShownBodyRevealed()
+        XCTAssertTrue(directionLink(short).waitForPresence(timeout: 20), app.debugDescription)
+        try await pressDirectionLink(short, words: try words("shortWords"))
+        expectWordsBeside(directionLink(short))
+        picture("8-arabic")
     }
 
-    /// The shown body's link for a direction, by the name a screen reader reads.
+    /// The shown body's link for a direction, by the name a screen reader reads: English's whole, another language's id.
     private func directionLink(_ id: String) -> XCUIElement {
-        app.webViews.matching(identifier: "card-body").firstMatch.links["Direction \(id)"].firstMatch
+        app.webViews.matching(identifier: "card-body").firstMatch.links
+            .matching(app.launchArguments.contains("(ar)") ? NSPredicate(format: "label CONTAINS %@", id) : NSPredicate(format: "label == %@", "Direction \(id)")).firstMatch
     }
 
     private func pressDirectionLink(_ id: String, words: String) async throws {
@@ -107,12 +118,13 @@ extension PhoneJourney {
         XCTAssertEqual(app.staticTexts["card-direction-words"].label, words)
     }
 
-    /// The words sit right under or right over their link, never across it.
+    /// The words sit right under or right over their link, spanning its middle, never across it.
     private func expectWordsBeside(_ link: XCUIElement) {
         let head = app.staticTexts["card-direction-id"], words = app.staticTexts["card-direction-words"]
         waitForSteadyTarget(head)
         let under = head.frame.minY - link.frame.maxY, over = link.frame.minY - words.frame.maxY
-        XCTAssertTrue((0...80).contains(under) || (0...80).contains(over),
+        let spans = (words.frame.minX...words.frame.maxX).contains(link.frame.midX)
+        XCTAssertTrue(((0...80).contains(under) || (0...80).contains(over)) && spans,
                       "The words are not beside their link: \(link.frame), \(head.frame), \(words.frame)")
     }
 }

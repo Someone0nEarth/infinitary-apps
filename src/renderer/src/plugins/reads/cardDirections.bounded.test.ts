@@ -15,8 +15,9 @@ import { CardDirections } from "../../../../../ios/Infinitary/CardRuntime/cardDi
  *
  * Bound: every set of the four answers below, and for each, every id
  * answered and not, at every revision and none, by every gesture and none,
- * pressed or not, with and without a place, while the body is shown and once
- * another body took its place.
+ * pressed or not, with a link's place, a place far outside the body and none,
+ * while the body is shown and once another body took its place. A place always
+ * comes back inside the body's view, whatever its script posted.
  */
 
 const direction = (
@@ -85,7 +86,14 @@ const BODY =
 const IDS = ["d:d-k0ymxe", "d:d-w807j9", "d:d-04f0", "d:d-04f0aa", "d:d-secret", "f-abc123"];
 const GESTURES = ["open", "rest", "leave", undefined] as const;
 const REVISIONS = [undefined, 1, 2, 3];
+const VIEW = { width: 320, height: 200 };
 const BOX = { top: 10, right: 80, bottom: 28, left: 12 };
+const FAR = { top: -1e300, right: 1e300, bottom: 1e300, left: -5 };
+const PLACES = [
+  { box: BOX, lands: BOX },
+  { box: FAR, lands: { top: 0, right: 320, bottom: 200, left: 0 } },
+  { box: undefined, lands: undefined },
+];
 
 it("hands over only a direction the computer answered for this body, on the captain's own press", () => {
   let shown = 0;
@@ -109,7 +117,7 @@ it("hands over only a direction the computer answered for this body, on the capt
       for (const id of IDS)
         for (const gesture of GESTURES)
           for (const revision of REVISIONS)
-            for (const box of [BOX, undefined])
+            for (const { box, lands } of PLACES)
               for (const pressed of [true, false]) {
                 const answer = answers.find(
                   ({ ref }) => ref.asked.id === id && ref.asked.revision === revision,
@@ -123,15 +131,16 @@ it("hands over only a direction the computer answered for this body, on the capt
                 const does = directions.shown(
                   { fm: 2, type: "entry", document: "shown", id, gesture, revision, box },
                   pressed,
+                  VIEW,
                 );
                 expect(
                   does,
                   JSON.stringify({ answered, body, id, gesture, revision, box, pressed }),
-                ).toEqual(allowed ? { direction: answer.shows, box: BOX } : undefined);
+                ).toEqual(allowed ? { direction: answer.shows, box: lands } : undefined);
                 shown += does ? 1 : 0;
               }
     }
   }
-  // Each of the four answers is in half of the sixteen sets, and opens by two gestures.
-  expect(shown).toBe(4 * 8 * 2);
+  // Each of the four answers is in half of the sixteen sets, and opens by two gestures and from two places.
+  expect(shown).toBe(4 * 8 * 2 * 2);
 });

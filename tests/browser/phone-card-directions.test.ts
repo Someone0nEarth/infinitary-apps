@@ -7,7 +7,7 @@ import { commands } from "vitest/browser";
  * render the direction as a link"; docs/knowledge.md, "Directions a card names"). The phone's own card page
  * (`cardHost.ts`) asks the computer which of the body's ids it knows, links those, and hands native code the words with
  * the link's place on a press alone: the body's own script, which posts the bridge's messages itself, gets nothing
- * shown. The page runs as the phone's web view holds it, beside a stand-in for the phone's native code and computer.
+ * shown with no press. The page runs as the phone's web view holds it, beside a stand-in for the phone's native code and computer.
  */
 
 const HARBOR: KnowledgeRefs = {
@@ -62,15 +62,18 @@ test("the phone's card page links the directions the computer knows, and shows o
   };
   await import("../../ios/Infinitary/CardRuntime/cardHost");
   // Once its link is there, so the page holds the words, the body's script posts the message a press posts, with no press.
-  const forged = `<script>new MutationObserver(function (_, watch) {
-    if (!document.querySelector("a[data-inf-direction]")) return;
+  // It names the document as the bridge does, without which the page drops it before it asks about a press.
+  const forged = `<script>let born;
+  addEventListener("message", function (event) { if (event.data.type === "initialize") born = event.data.document; });
+  new MutationObserver(function (_, watch) {
+    if (!born || !document.querySelector("a[data-inf-direction]")) return;
     watch.disconnect();
-    parent.postMessage({ fm: 2, type: "entry", gesture: "open", id: "d:d-harbor1", box: { top: 1, right: 2, bottom: 3, left: 1 } }, "*");
+    parent.postMessage({ fm: 2, type: "entry", document: born, gesture: "open", id: "d:d-harbor1", box: { top: 1, right: 2, bottom: 3, left: 1 } }, "*");
   }).observe(document, { subtree: true, childList: true });</script>`;
   let opens = 0;
   // Added after the page's own listener, so a message counted here was already handled there.
   window.addEventListener("message", ({ data }) => {
-    if (data?.type === "entry" && data.gesture === "open") opens += 1;
+    if (data?.type === "entry" && data.gesture === "open" && data.document) opens += 1;
   });
   const mount = (directions: boolean) =>
     window.phoneCard.mount({

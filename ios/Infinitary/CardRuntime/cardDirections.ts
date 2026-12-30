@@ -46,10 +46,17 @@ export class CardDirections {
   }
 
   /** What a press on a link shows; nothing for a gesture that is no press, or for an id the computer did not answer. */
-  shown(message: EntryPress, pressed: boolean): DirectionShown | undefined {
+  shown(message: EntryPress, pressed: boolean, view: { width: number; height: number }): DirectionShown | undefined {
     if (!pressed || !message.box || (message.gesture ?? "open") !== "open") return undefined;
     const key = directionRefKey(message.id, message.revision);
     const ref = this.refs.find(({ asked }) => directionRefKey(asked.id, asked.revision) === key);
-    return ref && { direction: { id: `d:${ref.id}`, facts: directionFacts(ref).join(FACT_GAP), text: ref.text }, box: message.box };
+    // The body's own script can post any place, and Compose stops the app on a size it cannot hold.
+    const across = (x: number) => Math.min(Math.max(x, 0), view.width);
+    const down = (y: number) => Math.min(Math.max(y, 0), view.height);
+    const { top, right, bottom, left } = message.box;
+    return ref && {
+      direction: { id: `d:${ref.id}`, facts: directionFacts(ref).join(FACT_GAP), text: ref.text },
+      box: { top: down(top), right: across(right), bottom: down(bottom), left: across(left) },
+    };
   }
 }

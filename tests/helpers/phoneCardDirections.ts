@@ -6,7 +6,7 @@ import { clearPhoneCards } from "./phoneCrewCards";
  * "unify them to just render the direction as a link", and for the phones the plan's answer that a tap "Shows the words
  * beside the link, with Open in Knowledge". A first mate card names two standing directions the test home's real core
  * keeps, one with line breaks and one too long for a popover, and an id nothing answers to. Its own script writes which
- * control has the keyboard's focus, so a journey reads Tab's progress from the page itself.
+ * control the keyboard reached, so a journey reads Tab's progress from the page itself; a tap writes nothing.
  *
  * The test home starts with no panel library, so its computer serves no Knowledge panel until `direction-card-panel`
  * builds one.
@@ -48,9 +48,11 @@ export function phoneCardDirectionControls(core: Core, library: () => Promise<un
           `<p>This release waits for you under your direction d:${SHORT.id}.</p>` +
           `<p>Its survey followed d:${LONG.id}, and d:${UNKNOWN} names nothing kept here.</p>` +
           // Written with no `d:`, so the line that names the focused link never becomes a link itself.
-          "<p data-at>focused: nothing</p>" +
+          "<p data-at hidden></p>" +
           "<script>addEventListener('focusin', function (event) {" +
-          "document.querySelector('[data-at]').textContent = 'focused: ' + event.target.getAttribute('aria-label').replace('d:', '');" +
+          "var at = document.querySelector('[data-at]');" +
+          "at.hidden = !event.target.matches(':focus-visible');" +
+          "at.textContent = 'focused: ' + event.target.getAttribute('aria-label').replace('d:', '');" +
           "});</script>",
         actions: [{ id: "seen", label: "Got it", default: true }],
       });
@@ -64,6 +66,19 @@ export function phoneCardDirectionControls(core: Core, library: () => Promise<un
         longWords: LONG.text,
         unknown: `d:${UNKNOWN}`,
       };
+    },
+    /** A card whose link opens its line, far from the middle, so words opened from the mirrored place miss it in Arabic. */
+    async "POST direction-card-lead"() {
+      await clearPhoneCards(core);
+      core.services.supervisor.addFirstmateCard({
+        id: "phone-directions-lead",
+        title: "Harbor's next release",
+        body: `<p>d:${SHORT.id} holds it.</p>`,
+        actions: [{ id: "seen", label: "Got it", default: true }],
+      });
+      cards.closeOut({ kind: "firstmate" }, "turn-end");
+      cards.flushBroadcast();
+      return { ok: true };
     },
     async "POST direction-card-panel"() {
       await library();

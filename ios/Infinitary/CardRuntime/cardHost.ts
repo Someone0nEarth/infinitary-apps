@@ -432,7 +432,7 @@ function heed(message: FrameMessage) {
       if (message.gesture === "open" && linked.includes(message.key)) void native({ type: "task", key: message.key }).catch(() => {});
       break;
     case "entry": {
-      const shown = directions.shown(message, pressed());
+      const shown = directions.shown(message, pressed(), { width: frame.clientWidth, height: frame.clientHeight });
       if (shown) void native({ type: "direction", ...shown }).catch(() => {});
       break;
     }
