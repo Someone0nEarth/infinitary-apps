@@ -1,0 +1,25 @@
+{
+  "entries": [
+    {
+      "id": "builds-on-opens-the-plan",
+      "kind": "improvement",
+      "area": "tasks",
+      "title": "Read a plan again from the work built on it",
+      "body": "Once a plan's work was under way, the plan you approved was hard to find again. A task's Info tab now has a Builds on line with the plan's name. Press it to read the plan as you answered it, ask about it, and hide it to return to the task. A separate build of a plan you saved in an earlier version has the line too, so you can read that plan before you start it. It works on the desktop app, iPhone, iPad and Android.",
+      "docsSite": [
+        "tasks-and-crewmates",
+        "what-you-can-ask-for",
+        "cards-and-decisions"
+      ],
+      "picture": {
+        "dark": "builds-on-opens-the-plan-dark.webp",
+        "light": "builds-on-opens-the-plan-light.webp",
+        "alt": "A task named Move the credits list to the project page, waiting on another task, with the plan's name as a link beside Builds on."
+      },
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

@@ -180,6 +180,9 @@ with the plan as its basis;
 "An approved plan's chain",
 says how its Start files a plan's declared parts.
 
+Once the plan is answered, the record of each task built on it opens that card again from its Builds on row (`docs/task-record.md`, "The Info tab").
+On a separate build an earlier version filed, that is where the plan is read before Start.
+
 ## A bug that reproduces
 
 The reproduce step is an answer step (a real classifier sorts it `reproduce`): it puts the failing check in its report and opens it with `reproduced: yes` or `reproduced: no`.
@@ -204,7 +207,9 @@ its merge card,
 the parent's close and feed line),
 a plan saved for later (Save and defer files nothing and puts the plan's own task in the backlog,
 Reopen the plan after a restart brings its card back with the earlier answer picked,
-and Approve and build there starts the work),
+Approve and build there starts the work,
+and the waiting part's Builds on row opens the plan as a past card a message then names,
+Esc returning to the part's record),
 an ask for a prototype (the scripted first mate reads the Common workflows guide through `firstmate.guide`,
 then one read-only plan step carrying its plan line,
 its preview's staged setting submitted by Approve and build,

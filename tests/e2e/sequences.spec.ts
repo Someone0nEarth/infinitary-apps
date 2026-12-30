@@ -15,6 +15,7 @@ import { scratchDir } from "../helpers/scratchDirs";
 import { cardBody } from "./frames";
 import { type LaunchedApp, launchApp } from "./launch";
 import { type MockProviderServer, startMockProvider } from "./mockProvider";
+import { regionShot } from "./pictures";
 import { promptInput } from "./prompt";
 import {
   expandDock,
@@ -29,6 +30,7 @@ import {
   recordAttention,
   recordBarButton,
   recordCard,
+  recordTab,
   rowAtRest,
   startedLine,
   statusLine,
@@ -93,7 +95,8 @@ import {
   seqGoal,
   sequences,
 } from "./scenarios/sequences";
-import { cardReply, showCard, shownCard, shownCardFrame, shownEntry } from "./stack";
+import { cardReply, showCard, shownCard, shownCardFrame, shownEntry, stageAtRest } from "./stack";
+import { focusOn, untilFocused } from "./windowKeys";
 
 const SEQ_ROW_YES_ID = "rowyes01";
 const SEQ_ROW_NO_ID = "rowno001";
@@ -488,6 +491,38 @@ test("a plan saved for later: Save and defer puts the plan back in the backlog, 
   expect(
     brief.indexOf(`Constraints:\\n- Part about-page of ${plan.key}'s approved plan`),
   ).toBeGreaterThan(words);
+
+  // Outside request #471: the plan reads again from the work built on it, here the part that still waits.
+  const part = await rowTitled(page, SEQ_SAVED.credits);
+  await expandDock(page, "now");
+  await openGroup(page, "backlog");
+  await expect.poll(() => nowRowGroup(page, part.key), { timeout: 30_000 }).toBe("backlog");
+  await rowAtRest(page, part.key);
+  await pressRow(page, part.key);
+  await expect(recordCard(page)).toHaveAttribute("data-task-record", part.id);
+  await expectRecordBody(page);
+  await stageAtRest(page);
+  await regionShot(recordCard(page), testInfo.outputPath("plan-part-record.png"));
+  await focusOn(recordTab(page, "info"));
+  await page.keyboard.press("Tab");
+  const buildsOn = recordCard(page).locator('[data-record-fact="builds-on"]');
+  await expect(buildsOn).toHaveText(SEQ_SAVED.plan);
+  await untilFocused(buildsOn);
+  await page.keyboard.press("Enter");
+  const past = shownEntry(page).filter({ has: page.locator("[data-past-card]") });
+  await expect(past).toContainText(SEQ_SAVED_CARD_TITLE);
+  await stageAtRest(page);
+  await regionShot(past, testInfo.outputPath("plan-from-its-part.png"));
+  const question = "Which version line did I pick for the about page?";
+  await ask(page, question);
+  const asked = () => mockProvider.requestBodies().find((body) => body.includes(question)) ?? "";
+  await expect.poll(asked, { timeout: 30_000 }).not.toBe("");
+  expect(asked()).toContain(`past card ${saved?.id} `);
+  // A click outside every page gives the window the keys, as the message box held them.
+  await page.mouse.click(20, 100);
+  await page.keyboard.press("Escape");
+  await expect(past).toHaveCount(0);
+  await expect(recordCard(page)).toHaveAttribute("data-task-record", part.id);
 });
 
 // biome-ignore lint/correctness/noEmptyPattern: Playwright requires a destructured fixture signature.
