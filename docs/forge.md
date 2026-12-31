@@ -2805,7 +2805,8 @@ When the change ahead merges with its batch, `clashesEnded` records a clash with
 Its crewmate hears to bring it up to date unless its rebuild on that batch still stands.
 When the change ahead leaves the batch and the line without merging, the exclusion is cleared and the kept merge runs again, except while a changed open batch must recheck the rebuild or the exclusion names a recovery.
 Each fetch and the push wait at most `REMOTE_TIMEOUT_MS` on the place the project lives, because a writer of the project's batch can wait behind any of them.
-A call that limit ends fails the pass, so the next one reads again, and a change is never left out for a branch that could not be read.
+A call that limit ends is made once more, and a second end fails the pass, so a change is never left out for a branch that could not be read.
+The next pass goes on after the last change carried ("A combine that goes on").
 A fetch that fails any other way,
 such as a dropped connection,
 is no reading of the branch either:
@@ -2845,6 +2846,10 @@ A write that runs git itself also waits for the one git command under way.
 Git work that fetches into the refs every combine shares is a read of its own kind (`turnGitRead`), since two of those never run at once.
 Where a write changed the record while a pass read, what the pass carried is out of date, so it starts over from the record as it is now, ahead of every pass asked since.
 It takes each answer it already had, by what it asked, so starting over costs no second combine or read, and writes that keep coming cannot keep it from its end; an effect drops those answers.
+A read that failed meanwhile has no caller left to hear it, so the app's log says what failed and that the pass starts again.
+The log names the change, the git command with its refs and whether the time limit ended it (`failedRead`, `src/core/batches/failedRead.ts`).
+A pass reads first what each waiting change sits on, one git read for each change after every approval.
+While the batch is held it reads that after the batch's own work instead, so approvals that keep coming cannot keep an approved fix from its combine, which takes nothing else from the line.
 A change approved while a new batch combines waits in line for the next one, since taking it in would combine them all again (`joinedSince`); one withdrawn meanwhile leaves the batch before it forms.
 Try again on a held batch, a send-back, and replacing a batch whose merge the host waited on each combine again too, and none of them keeps its turn while it does (INF-20166).
 Each checks its answer in a turn of its own and refuses there what it can already refuse,
@@ -2853,7 +2858,7 @@ the same save records what goes up again (`BatchRecord.goesUp`):
 the held batch at the version answered,
 or the closed batch's own changes.
 The combine then runs as a job, which offers its turn while it reads and starts over from the record as a pass does, and the answer waits for that job to end (`Batches.goingUp`).
-A push a pass already sent for the mark and kept after a cut is carried on there first, never combined again (`resumePush`).
+A push a pass already sent for the mark and kept without an answer is carried on there first, never combined again (`resumePush`).
 A pass carries out a mark it finds once it has read the open batch (`Batches.goUp`),
 so a combine the app closed in the middle of,
 or one whose git work or push failed,
@@ -4648,13 +4653,48 @@ which walks a held batch in the panel and its details card by keys on a disposab
 and `tests/e2e/batch-panel-left-out.spec.ts`,
 which reads each left-out change's next step there.
 
+### A combine that goes on
+
+A combine that a failed read ends keeps its place:
+the default branch's version,
+the changes it carried with their commits,
+and every branch it read with the version it was at (`resumed`,
+`src/core/batches/combineResume.ts`).
+The next try goes on after the last change carried, and makes the same commits one combine would make in one go, with the first try's date.
+It goes on only while all of this holds:
+
+- the changes, their order, their approved versions and their words are the same, and so is every answer the combine takes from the record and the tasks (`combineKey`);
+- one listing of the project's branches shows the default branch, each branch read before and each branch still to read where they were;
+- the project's folder still holds the last commit.
+
+Anything else starts at the first change.
+A listing that fails says nothing either way, so the place is kept however long the project cannot be reached.
+The first such try ends there;
+each later one combines from the first change while the place stays,
+so a host that never answers a listing still gets its batch,
+and the place of the try that got furthest is the one kept.
+Changes left out or waiting since the last carried one are read again.
+The place is kept in memory alone, so a restart starts at the first change, and it is dropped once the combine ends.
+It covers the batch's own combine and a held batch's early run; a new batch forms from the waiting batch's tip, which keeps its own place ("The waiting batch's tip").
+`combineResume.bounded.test.ts` checks a connection lost at every call of a combine against each thing that can move before the next try.
+
+A practice run on the waiting changes that fails is logged once, however many passes joined it, and names itself a practice run (`BatchFailureLog.practice`, `src/core/batches/failureLog.ts`).
+
 ### A push that is cut
 
 Each git command that reaches the host has 30 seconds (`REMOTE_TIMEOUT_MS`), and a push cut there can still have landed.
 So the app saves what it combined before it pushes: the version, the branch, the changes it carries and the ones it left out, as the record's `pushing` (`BatchPushing`, `src/core/batches/pushing.ts`).
 A push that fails is read back from the host.
 A branch at that version counts as pushed, and its pull request opens.
-One cut at the limit and not there is sent once more in the same turn, and after that again at each pass (`resumePush`), as is one the app closed on; nothing is combined a second time for it.
+One that got no answer and is not there is sent once more in the same turn, and after that again at each pass (`resumePush`), as is one the app closed on; nothing is combined a second time for it.
+A push got no answer when the limit cut it, when git could not start, when the connection dropped or when the host itself failed, such as a 503.
+Git ends those and a refusal with the same exit codes,
+so its words tell them apart:
+a ref it names as rejected,
+any 4xx answer,
+a sign-in or key that is missing or not let in,
+or an `ERROR:` line from the host, as over SSH, is a refusal (`unanswered`).
+The log then says that the answer is not known yet and what the next pass does.
 A push the host refuses is forgotten, and the next pass combines again over what the host holds.
 A kept push is forgotten too once it no longer stands for the line and the open batch:
 a change it carries left,
