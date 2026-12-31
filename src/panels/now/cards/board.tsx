@@ -671,7 +671,7 @@ export default function TaskBoardCard({
     const opens = ASK_VIEWS[ask];
     if (opens) showView(opens);
     setAsked(ask);
-  // oxlint-disable-next-line react/exhaustive-deps -- an ask is answered once, as it comes
+    // oxlint-disable-next-line react/exhaustive-deps -- an ask is answered once, as it comes
   }, [board, revision, ask]);
   useEffect(() => {
     if (!asked) return;
@@ -702,7 +702,7 @@ export default function TaskBoardCard({
       };
       requestAnimationFrame(() => open(60));
     }
-  // oxlint-disable-next-line react/exhaustive-deps -- an ask is answered against the tiles as drawn
+    // oxlint-disable-next-line react/exhaustive-deps -- an ask is answered against the tiles as drawn
   }, [asked]);
 
   // Resting on a tile, with the pointer or the keyboard: the app opens the
@@ -750,7 +750,7 @@ export default function TaskBoardCard({
     }
     const next = nearestTo({ taskId: going.taskId, lane: going.from, index: going.index });
     if (next) turnTo(next);
-  // oxlint-disable-next-line react/exhaustive-deps -- an accepted move or the board's push triggers the follow; the tiles are read as drawn
+    // oxlint-disable-next-line react/exhaustive-deps -- an accepted move or the board's push triggers the follow; the tiles are read as drawn
   }, [tiles, followed]);
 
   // A live change took the focused tile away - another surface moved its
@@ -773,7 +773,7 @@ export default function TaskBoardCard({
           : m.nowPanelBoardOffBoard({ key: was.key }),
       );
     }
-  // oxlint-disable-next-line react/exhaustive-deps -- the tiles as drawn are the trigger; the rest is read as it stands
+    // oxlint-disable-next-line react/exhaustive-deps -- the tiles as drawn are the trigger; the rest is read as it stands
   }, [tiles, board]);
 
   // A live change to the task a move is asking about cancels the move, and
@@ -788,7 +788,7 @@ export default function TaskBoardCard({
     say(m.nowPanelBoardMoveChanged({ key: pending.key }), "refused");
     const next = nearestTo({ taskId: pending.taskId, lane: pending.from, index: pending.index });
     if (next) turnTo(next);
-  // oxlint-disable-next-line react/exhaustive-deps -- a new board or move is the trigger; say and turnTo only write
+    // oxlint-disable-next-line react/exhaustive-deps -- a new board or move is the trigger; say and turnTo only write
   }, [board, pending]);
 
   const open = (task: PanelTaskRow) => {
