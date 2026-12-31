@@ -32,11 +32,13 @@ async function stoppedWhileMaking(argv: string[], env: NodeJS.ProcessEnv): Promi
     { mode: 0o755 },
   );
   const [program, ...args] = argv;
+  const childEnv = hostEnv({ ...env, TMPDIR: tmp });
   const child = spawn(program ?? "", args, {
     cwd: dir,
     detached: true,
     stdio: "ignore",
-    env: hostEnv({ ...env, PATH: `${stand}:${process.env.PATH ?? ""}`, TMPDIR: tmp }),
+    // hostEnv sets PATH itself, so the stand-in goes ahead of the path it chose.
+    env: { ...childEnv, PATH: `${stand}:${childEnv.PATH ?? ""}` },
   });
   const ended = once(child, "exit");
   await expect.poll(() => existsSync(made), { timeout: 10_000 }).toBe(true);
