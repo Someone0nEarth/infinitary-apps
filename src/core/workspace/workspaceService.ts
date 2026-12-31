@@ -353,9 +353,7 @@ export class WorkspaceService {
     if (!pnpm) return { outcome: "failed", ms: Date.now() - started, error: PNPM_NOT_FOUND };
     let shell: ScriptShell | undefined;
     try {
-      shell = await scriptShell(cwd, () =>
-        this.pnpm(pnpm, cwd, ["config", "get", "script-shell"], env),
-      );
+      shell = await scriptShell(cwd, (words) => this.pnpm(pnpm, cwd, words, env));
       const base = ["install", "--frozen-lockfile", ...PNPM_UNATTENDED, ...shell.args];
       try {
         await this.pnpm(pnpm, cwd, [...base, "--offline"], env);

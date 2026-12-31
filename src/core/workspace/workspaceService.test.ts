@@ -92,9 +92,36 @@ describe("dependency install at commission (interaction P0, WI-7)", () => {
     const gitDir = await git(ws.cwd, ["rev-parse", "--absolute-git-dir"]);
     const shell = `--config.script-shell=${join(gitDir, "infinitary-script-shell")}`;
     expect(stub.calls()).toEqual([
-      [realpathSync(ws.cwd), "config get script-shell"],
+      [realpathSync(ws.cwd), "config get script-shell --config.frozen-lockfile=true"],
       [realpathSync(ws.cwd), `${INSTALL} ${shell} --offline`],
     ]);
+  });
+
+  // #2875's fix, point 3: pnpm 10.28.0 and 11.1.2 print these lines before the answer in each new
+  // copy of a project with configDependencies, and every script then ran with them as its shell.
+  it("runs a project's scripts in the shell pnpm names, though pnpm prints messages before it", async () => {
+    const dir = scratchDir("infinitary-pnpm-");
+    const shell = join(dir, "own-sh");
+    writeFileSync(shell, '#!/bin/sh\ntouch by-own-shell\nexec /bin/sh "$@"\n', { mode: 0o755 });
+    const pnpm = join(dir, "pnpm-stub.sh");
+    writeFileSync(
+      pnpm,
+      `#!/bin/sh
+if [ "$1" = config ]; then
+  echo "Installing config dependencies..."
+  echo "Installed config dependencies: is-number@7.0.0"
+  echo "${shell}"
+  exit 0
+fi
+for word in "$@"; do case "$word" in --config.script-shell=*) exec "\${word#*=}" -c "touch prepared" ;; esac; done
+exit 1
+`,
+      { mode: 0o755 },
+    );
+    const { workspace, ws } = await worktreeWithLockfile(pnpm);
+    expect((await workspace.installDependencies(ws.cwd)).outcome).toBe("offline");
+    expect(existsSync(join(ws.cwd, "by-own-shell"))).toBe(true);
+    expect(existsSync(join(ws.cwd, "prepared"))).toBe(true);
   });
 
   function directoryWithLockfile(pnpm: string) {
