@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "hosted-windows-update-check",
+      "reason": "CI routing only: the update check a request asks for runs on GitHub's hosted Windows. The app is unchanged."
+    }
+  ]
+}

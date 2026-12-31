@@ -48,7 +48,7 @@ import {
 } from "./windowsMachine";
 
 /**
- * A Windows PC's own copy on a fresh Windows 11 PC (docs/helper.md, "A
+ * A Windows PC's own copy on a fresh Windows PC (docs/helper.md, "A
  * Windows PC's own copy"; docs/windows.md, "The update check"), after the
  * update journey left the newer test version installed. The PC joins a
  * stand-in home with the Devices line for another Windows user, so its work
