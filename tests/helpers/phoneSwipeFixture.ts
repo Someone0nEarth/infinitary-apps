@@ -718,7 +718,8 @@ async function seedSwipeDiscardFixture(
  * `POST swipe-held-arrival`, `POST swipe-held-change`, `POST swipe-plan-fixture`, `GET swipe-plan-critique`,
  * `POST swipe-finding-fixture`, `GET swipe-finding-advice`, `POST swipe-careful-fixture`, `GET swipe-review-presses`,
  * `POST swipe-discard-fixture`, `POST swipe-discard-tall-fixture`, `POST swipe-strip-fixture`, `POST swipe-strip-rewrite`,
- * `POST swipe-stopped-note-fixture`, `POST swipe-build-plan`, `GET swipe-build-state`, `POST allow-cards`, `GET allow-cards-answered`, `GET allow-cards-picked`, `POST allow-cards-elsewhere`, `POST allow-cards-elsewhere-start` and `GET swipe-decide-state` for the `cards-swipe` journey part.
+ * `POST swipe-stopped-note-fixture`, `POST allow-cards`, `GET allow-cards-answered`, `GET allow-cards-picked`, `POST allow-cards-elsewhere`, `POST allow-cards-elsewhere-start` and `GET swipe-decide-state` for the `cards-swipe` journey part, and
+ * `POST swipe-build-plan` and `GET swipe-build-state` for the `cards-build` part.
  */
 export async function phoneSwipeCommand(core: Core, route: string): Promise<unknown> {
   if (route === "POST swipe-decide-fixture") {
