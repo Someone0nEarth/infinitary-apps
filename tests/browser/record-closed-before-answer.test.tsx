@@ -12,7 +12,8 @@ import { openSize, openWindow } from "./window";
  * "A press that was not made says so where it was made" (primitives/predicted-changes.md, "Failure
  * and recovery"): a record that left the screen before its tag or its model was answered can say
  * nothing, so the line below the message box says why the change was not made. One kept behind the
- * task's Crewmate tab does not say it again as it returns, and one still open says it itself.
+ * task's Crewmate tab does not say it again as it returns, and one still open says it itself, its
+ * project's last tag gone or not.
  */
 
 const TASK = "summary-tags-crew";
@@ -27,6 +28,9 @@ let bridge: FakeBridge;
 /** Answers the change under way as the first mate's computer, or the link, would. */
 let refuse: (text: string) => void;
 let lose: () => void;
+/** Whether the task carries its project's one tag, and whether the project still has it. */
+let carried = true;
+let listed = true;
 
 const held = () =>
   new Promise<{ ok: false; text: string }>((resolve, reject) => {
@@ -39,8 +43,14 @@ beforeAll(async () => {
   bridge = fakeBridge(home);
   const detailOf = home["inf:tasks:detail"];
   if (typeof detailOf !== "function") throw new Error("The seeded home answers its task's record");
+  const projects = home["inf:projects:list"];
+  if (!projects || typeof projects === "function") throw new Error("The home lists its projects");
+  bridge.answer("inf:projects:list", () =>
+    listed ? projects : projects.map((project) => ({ ...project, tags: [] })),
+  );
   bridge.answer("inf:tasks:detail", async (id) => ({
     ...(await detailOf(id)),
+    ...(carried ? {} : { tags: undefined }),
     model: "tide-large",
     tier: "medium",
     modelSwitchable: true,
@@ -71,7 +81,8 @@ async function closeRecord(): Promise<void> {
   await expect.poll(async () => (await shell()).records).toEqual([]);
 }
 
-async function untick(): Promise<void> {
+/** Presses the project's one tag, on or off. */
+async function tick(): Promise<void> {
   const sent = bridge.requests("inf:task:tags").length;
   await userEvent.click(record()?.querySelector("[data-record-tags] button") as HTMLElement);
   await userEvent.click(page.getByRole("menuitemcheckbox", { name: /^defect/ }));
@@ -80,7 +91,7 @@ async function untick(): Promise<void> {
 }
 
 test("a tag refused after its record was closed is said below the message box", async () => {
-  await untick();
+  await tick();
   await closeRecord();
   expect(belowMessageBox()).toBeNull();
   refuse(REFUSAL);
@@ -88,7 +99,7 @@ test("a tag refused after its record was closed is said below the message box", 
 });
 
 test("a tag refused while its record waits behind the Crewmate tab is said below the message box alone", async () => {
-  await untick();
+  await tick();
   const kept = record();
   (await shell()).openCrewmateView(TASK);
   await expect.poll(() => document.querySelector(`[data-task-crewmate="${TASK}"]`)).toBeTruthy();
@@ -106,11 +117,61 @@ test("a tag refused while its record waits behind the Crewmate tab is said below
 });
 
 test("a tag refused while its record is open is said there alone", async () => {
-  await untick();
+  await tick();
   refuse(REFUSAL);
   await expect.poll(inRecord).toBe(REFUSAL);
   expect(belowMessageBox()).toBeNull();
 });
+
+/** The home says a project changed, after which its list is read anew. */
+const projectsChanged = () =>
+  bridge.push("inf:event", {
+    type: "repo_configured",
+    repoId: "repo-harbour",
+    name: "harbour",
+    delivery: "local-only",
+    autonomy: false,
+    rigor: null,
+  });
+
+/** Another window removes the project's one tag, and this one reads the list anew. */
+async function removeTag(): Promise<void> {
+  const reads = bridge.requests("inf:projects:list").length;
+  listed = false;
+  projectsChanged();
+  await expect.poll(() => bridge.requests("inf:projects:list").length).toBeGreaterThan(reads);
+  await expect.poll(() => record()?.querySelector("[data-record-tags]")).toBeNull();
+}
+
+/** A bug: the Tags row left with its words once the project had no tag, whichever arrived first. */
+for (const [when, first, then] of [
+  ["before", removeTag, () => refuse(REFUSAL)],
+  ["after", () => refuse(REFUSAL), removeTag],
+] as const)
+  test(`a refused tick says why when the project's last tag goes ${when} the refusal`, async () => {
+    await closeRecord();
+    carried = false;
+    (await shell()).openRecord(TASK);
+    await expect
+      .poll(() => record()?.querySelector('[data-task-fact="tags"]')?.textContent)
+      .toContain(m.recordTagsNone());
+    try {
+      await tick();
+      await first();
+      await then();
+      await expect.poll(inRecord).toBe(REFUSAL);
+      expect(record()?.querySelector("[data-record-tags]")).toBeNull();
+      expect(record()?.querySelector('[data-task-fact="tags"]')?.textContent).toContain(
+        m.recordTagsNone(),
+      );
+      expect(belowMessageBox()).toBeNull();
+    } finally {
+      await closeRecord();
+      carried = true;
+      listed = true;
+      projectsChanged();
+    }
+  });
 
 test("a model switch lost after its record was closed is said below the message box", async () => {
   await userEvent.click(record()?.querySelector("[data-record-model-menu]") as HTMLElement);

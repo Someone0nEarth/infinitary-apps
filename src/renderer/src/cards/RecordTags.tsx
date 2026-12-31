@@ -9,14 +9,15 @@ import { RowMenu } from "../design";
  * The record's Tags row on its Info tab (docs/task-tags.md): the tags the
  * task carries, then Edit tags, a menu of the project's tags each ticked on
  * or off. A tick saves at once and leaves the menu open. Drawn only once the
- * project has tags or the task carries one.
+ * project has tags or the task carries one, or while it says why a tick was
+ * not made: the tag may be gone from the project by then.
  */
 export function RecordTags({ detail }: { detail: TaskDetail }) {
   const projectTags = useProjectTags(detail.projectId);
   const carried = detail.tags ?? [];
   const [refusal, setRefusal] = useState<string | null>(null);
   const change = useTaskChange();
-  if (projectTags.length === 0 && carried.length === 0) return null;
+  if (projectTags.length === 0 && carried.length === 0 && refusal === null) return null;
   const on = new Set(carried.map((tag) => tag.id));
   const flip = (tagId: string) => {
     const next = new Set(on);
