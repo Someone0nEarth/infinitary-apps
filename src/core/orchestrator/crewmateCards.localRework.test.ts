@@ -461,7 +461,7 @@ describe("a newer local version shown over a merge card whose Merge the app hold
     at.save(2, B);
     if (redraw) await at.settled();
     else await at.show(2, B);
-    // The push woke the crewmate; its turn's end brings the new card to the stage.
+    // The commit woke the crewmate; its turn's end brings the new card to the stage.
     await endTurn(at.crewmate, at.taskId);
     await at.settled();
     const merged = () =>

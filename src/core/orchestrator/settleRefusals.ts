@@ -283,9 +283,9 @@ export function mergeGate(
     scope?.decision === decision.row;
   const asks = asksFirst ?? open?.asksFirst ?? (ask ? `d:${ask}` : undefined);
   const permitted = typeof scope?.decision === "number" ? grant : host.taskAutonomy(record.id);
-  // A held Merge says its card is behind. The write that replaces that card is
-  // judged before it lands, so it must not inherit the hold; what the card
-  // declared still stands above.
+  // A held Merge says its card is behind. A showing that lifts that hold
+  // (`scope.replaces`) is judged before it lands, so the hold does not count
+  // against it; what the card declared still stands above.
   const behind = open?.held && open.cardId !== scope?.replaces;
   if (!hold && !asks && !behind && permitted) return undefined;
   const task = { id: record.id, key: record.key || record.id, title: record.title };

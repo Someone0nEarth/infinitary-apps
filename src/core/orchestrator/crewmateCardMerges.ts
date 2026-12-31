@@ -71,7 +71,7 @@ export class CrewmateCardMerges {
    * merge gate lets the app through - autonomy on, no hold on the task, and
    * no asks-first declaration on the card. A review the app cannot keep -
    * one that merges past the branch rules - stays the captain's click.
-   * `replaces` names the open card this one is about to be written over.
+   * `replaces` names the open card whose held Merge this showing lifts.
    */
   appMergesFromCard(
     taskId: string,
