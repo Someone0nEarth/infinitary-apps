@@ -1,6 +1,7 @@
-import { access, readdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
+import { readdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { git, withWorktreeFiles } from "./git";
+import { pathExists, worktreeAdmin } from "./worktreeLink";
 
 /**
  * A working copy's registration is the folder git keeps for it under the
@@ -25,12 +26,8 @@ export function renewalFolder(dir: string, slot: string): string {
 
 /** Whether `dir` still has the registration made for it as `slot`, or, with no `slot`, as any warm copy. */
 export async function isRenewed(dir: string, slot?: string): Promise<boolean> {
-  try {
-    const name = basename(pointerOf(await readFile(join(dir, ".git"), "utf8")));
-    return slot === undefined ? name.startsWith(RENEWED_PREFIX) : name === RENEWED_PREFIX + slot;
-  } catch {
-    return false;
-  }
+  const name = basename((await worktreeAdmin(dir)) ?? "");
+  return slot === undefined ? name.startsWith(RENEWED_PREFIX) : name === RENEWED_PREFIX + slot;
 }
 
 /**
@@ -58,7 +55,7 @@ export async function renewRegistration(
   try {
     await git(repoDir, ["worktree", "add", "--no-checkout", "--detach", "--lock", fresh, head]);
     await withWorktreeFiles(repoDir, "worktree-renew", async () => {
-      if (basename(pointerOf(await readFile(join(fresh, ".git"), "utf8"))) !== basename(fresh))
+      if (basename((await worktreeAdmin(fresh)) ?? "") !== basename(fresh))
         throw new Error(`git registered ${fresh} under another name`);
       // Both files may hold relative paths (`worktree.useRelativePaths`),
       // which stay right because `fresh` and `dir` are in one folder.
@@ -97,7 +94,7 @@ async function forgetOthers(
       basename(folder) === id &&
       (await realpath(dirname(folder)).catch(() => null)) === dirname(copy) &&
       !inUse(join(dirname(dir), id)) &&
-      (await isThere(join(registration, "locked")));
+      (await pathExists(join(registration, "locked")));
     if (ofCopy || cut) await rm(registration, { recursive: true, force: true });
   }
 }
@@ -143,7 +140,7 @@ async function isOn(dir: string, name: string): Promise<boolean> {
 
 /** The settings in `file`, but the two git never copies to a new working copy; none when it is not there. */
 async function settingsIn(dir: string, file: string): Promise<string> {
-  if (!(await isThere(file))) return "";
+  if (!(await pathExists(file))) return "";
   return (await git(dir, ["config", "--file", file, "--list", "--null"], { trim: false }))
     .split("\0")
     .filter((entry) => !/^core\.(bare|worktree)(\n|$)/.test(entry))
@@ -155,18 +152,4 @@ function textOf(file: string): Promise<string> {
     if (caught.code === "ENOENT") return "";
     throw caught;
   });
-}
-
-function isThere(path: string): Promise<boolean> {
-  return access(path).then(
-    () => true,
-    () => false,
-  );
-}
-
-/** The registration a copy's `.git` file names. */
-function pointerOf(text: string): string {
-  const named = /^gitdir: (.+?)\s*$/.exec(text)?.[1];
-  if (!named) throw new Error("not a linked working copy");
-  return named;
 }

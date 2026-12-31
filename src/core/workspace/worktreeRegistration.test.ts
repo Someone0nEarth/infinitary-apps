@@ -132,7 +132,7 @@ type Leftover = {
   shows: { by: string; as: (at: Place) => string };
 };
 
-/** What a closed task left in its copy when issue #3684 was tried by hand, and two more a new copy would not have. */
+/** What a closed task left in its copy when issue #3684 was tried by hand, and what else a new copy would not have. */
 const LEFT: Record<string, Leftover> = {
   "a push address in a file its Git folder's name includes": {
     leave: (at) => include(`[remote "origin"]\\n\\tpushurl = ${at.gate}\\n`),
@@ -193,9 +193,13 @@ ${PER_COPY} && git config --worktree core.hooksPath "$own/task-hooks"`,
       as: () => "3",
     },
   },
+  "a commit of its own": {
+    leave: () => "git commit -q --no-verify --allow-empty -m closed",
+    shows: { by: "git log -1 --format=%s", as: () => "closed" },
+  },
   "a bisect under way": {
     leave: () =>
-      `for n in 1 2 3 4; do git commit -q --allow-empty -m "wip $n"; done; git bisect start HEAD HEAD~4`,
+      `for n in 1 2 3 4; do git commit -q --no-verify --allow-empty -m "wip $n"; done; git bisect start HEAD HEAD~4`,
     shows: { by: "git bisect log >/dev/null; echo $?", as: () => "0" },
   },
   "a rebase stopped with nothing uncommitted": {
@@ -232,6 +236,7 @@ const EVERYTHING = [
   "an edit hidden by skip-worktree",
   "refs of its own",
   "a bisect under way",
+  "a commit of its own",
 ];
 
 /** All git and the disk say of a copy, with its own task's name taken out. */
@@ -248,7 +253,7 @@ async function gitState(cwd: string, project: string): Promise<Record<string, st
   const said = async (command: string) =>
     (await shell(cwd, command)).replaceAll(own, "<own>").replaceAll(task, "<task>");
   return {
-    // Git writes the last three as it goes, in a new copy as in a used one.
+    // Git writes these as it goes; `commitsNamed` reads which commits they name.
     registration: files(own, /^(logs|ORIG_HEAD|COMMIT_EDITMSG|FETCH_HEAD)/)
       .sort()
       .join("\n"),
@@ -268,6 +273,13 @@ async function gitState(cwd: string, project: string): Promise<Record<string, st
   };
 }
 
+/** The commits every file of the copy's registration names, its logs and `ORIG_HEAD` included. */
+async function commitsNamed(cwd: string): Promise<string[]> {
+  const own = await shell(cwd, "git rev-parse --absolute-git-dir | tr -d '\\n'");
+  const said = await shell(own, "find . -type f ! -name index -exec cat {} +; git rev-parse HEAD");
+  return [...new Set(said.match(/\b[0-9a-f]{40}\b/g))].filter((sha) => !/^0+$/.test(sha));
+}
+
 function service() {
   const paths = appPathsFor(scratchDir("infinitary-registration-app-"));
   return { paths, workspace: new WorkspaceService(paths) };
@@ -281,6 +293,8 @@ async function closing(workspace: WorkspaceService, at: Place, left: Leftover[])
   mkdirSync(dirname(join(first.cwd, DEPENDENCY)), { recursive: true });
   writeFileSync(join(first.cwd, DEPENDENCY), "module.exports = 42;\n");
   for (const { leave } of left) await shell(first.cwd, leave(at));
+  for (const { shows } of left)
+    expect((await shell(first.cwd, shows.by)).trim()).toBe(shows.as(at));
   return first;
 }
 
@@ -290,6 +304,9 @@ async function expectNextStartsAsNew(workspace: WorkspaceService, at: Place, say
   expect(second.acquired?.source, says).toBe("pool");
   const third = await workspace.createTaskWorktree("cccc3333", at.project);
   expect(third.acquired?.source, says).toBe("new");
+  expect(await commitsNamed(second.cwd), says).toEqual([
+    (await shell(second.cwd, "git rev-parse HEAD")).trim(),
+  ]);
   expect(readFileSync(join(second.cwd, DEPENDENCY), "utf8")).toBe("module.exports = 42;\n");
   expect(await gitState(second.cwd, at.project), says).toEqual(
     await gitState(third.cwd, at.project),
@@ -302,7 +319,6 @@ it.each(Object.keys(LEFT))("starts the next task without %s", async (which) => {
   const at = await place(left.before);
   const { workspace } = service();
   const first = await closing(workspace, at, [left]);
-  expect((await shell(first.cwd, left.shows.by)).trim()).toBe(left.shows.as(at));
   await workspace.retireTaskWorktree(first);
   await workspace.poolSettled();
 
@@ -381,6 +397,26 @@ it("replaces a copy an older version handed over and a quit left before its bran
   );
 });
 
+it("names no commit of the closed task after a quit between the next task's switch and its end", async () => {
+  const at = await place();
+  const { workspace } = service();
+  const own = LEFT["a commit of its own"] as Leftover;
+  const closed = await closing(workspace, at, [own]);
+  const made = (await shell(closed.cwd, "git rev-parse HEAD")).trim();
+  await workspace.retireTaskWorktree(closed);
+  await workspace.poolSettled();
+  const next = await workspace.createTaskWorktree("bbbb2222", at.project);
+  // As that quit leaves it: on its branch, with the pool's mark and the switch in its log.
+  await shell(next.cwd, `git checkout -q --detach ${made}; git checkout -q ${next.branch}`);
+  await shell(next.cwd, `git update-ref refs/worktree/infinitary/handed-over ${made}`);
+  expect(await commitsNamed(next.cwd)).toContain(made);
+
+  await workspace.createTaskWorktree("bbbb2222", at.project);
+  expect(await commitsNamed(next.cwd)).toEqual([
+    (await shell(next.cwd, "git rev-parse HEAD")).trim(),
+  ]);
+});
+
 it("gives the settings the project's own folder has when the next task starts", async () => {
   const at = await place(() => `${PER_COPY}; git config --worktree notes.mine before`);
   const { workspace } = service();
@@ -427,6 +463,7 @@ const RETURN_STEPS = [
   "remove",
   "git clean -ffdxq",
   "git reset --hard",
+  "git update-ref -d",
   "git reflog exists",
   "git reflog expire",
   "git rev-parse --path-format=absolute",

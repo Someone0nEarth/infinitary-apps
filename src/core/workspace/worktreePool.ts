@@ -77,7 +77,7 @@ const KEPT_DIR = "node_modules";
 
 /**
  * Set on a slot's commit as it leaves for a task's path, and dropped once
- * the task's branch is checked out (`dropHandoverMark`). The closed task's
+ * the task's branch is checked out (`finishHandover`). The closed task's
  * branch is gone by then, and its kept ref can be missing too, as a move of
  * the first mate that carried only branches and tags leaves a project folder
  * (`savedWorkRefs.ts`), so this ref is what lets a quit's leftover prove its
@@ -297,23 +297,13 @@ export class WorktreePool {
       // task); -e keeps every node_modules, at any depth, out of the clean.
       await git(staging, ["clean", "-ffdxq", "-e", KEPT_DIR]);
       await git(staging, ["reset", "--hard", "--quiet"]);
+      // The reset names the closed task's last commit there.
+      await git(staging, ["update-ref", "-d", "ORIG_HEAD"]);
       // The next task reads this tree's HEAD log as its own, to tell the
       // commits it made from the ones it only checked out (`unmergedWork`,
       // #1600); the task before it already had its work saved. Only this
       // tree's log goes: a linked worktree's HEAD log is its own.
-      // One made in a bare repository, as a computer that runs work clones a project, has none yet.
-      const logged = await git(staging, ["reflog", "exists", "HEAD"]).then(
-        () => true,
-        () => false,
-      );
-      if (logged)
-        await git(staging, [
-          "reflog",
-          "expire",
-          "--expire=all",
-          "--expire-unreachable=all",
-          "HEAD",
-        ]);
+      await clearHeadLog(staging);
       if (!(await this.returnChecks.run(key, () => isReusable(staging, common)))) {
         await this.retire(staging);
         return;
@@ -658,9 +648,27 @@ export async function detachedOnBranch(
   }
 }
 
-/** Takes the handover mark off a copy now on its task's branch (`HANDOVER_REF`); a copy without one is left as it is. */
-export async function dropHandoverMark(dir: string): Promise<void> {
+/**
+ * Ends the hand-over of a copy now on its task's branch: clears its HEAD log,
+ * whose only entry names the closed task's commit the switch came from, so
+ * `git checkout -` or `HEAD@{1}` would go there, then takes the mark off
+ * (`HANDOVER_REF`). The mark goes last, so a start after a quit between the
+ * two does both. A copy without one has its own task's log and is left as it is.
+ */
+export async function finishHandover(dir: string): Promise<void> {
+  if (!(await git(dir, ["for-each-ref", "--format=%(refname)", HANDOVER_REF]))) return;
+  await clearHeadLog(dir);
   await git(dir, ["update-ref", "-d", HANDOVER_REF]);
+}
+
+/** One made in a bare repository, as a computer that runs work clones a project, may have none yet. */
+async function clearHeadLog(dir: string): Promise<void> {
+  const logged = await git(dir, ["reflog", "exists", "HEAD"]).then(
+    () => true,
+    () => false,
+  );
+  if (logged)
+    await git(dir, ["reflog", "expire", "--expire=all", "--expire-unreachable=all", "HEAD"]);
 }
 
 function isThere(path: string): Promise<boolean> {

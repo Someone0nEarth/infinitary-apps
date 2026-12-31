@@ -589,6 +589,7 @@ it("answers a project's own starts and closes while a returned copy is made read
     "renew registration",
     "clean",
     "reset",
+    "update-ref",
     "reflog",
     "status",
     "link walk",
