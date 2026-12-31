@@ -2,7 +2,7 @@
 
 `SettleFacts` (`src/core/orchestrator/settleCardFacts.ts`) keeps four owners behind its own methods:
 `settleBatchCheck.ts` words the Batch check state and the send-backs under it,
-`settleReviewStates.ts` draws the Review and Approval states,
+`settleReviewState.ts` draws the Review state,
 `settleProjectFiles.ts` says what a merge does to the project's own `.infinitary` files,
 and `settleFollowups.ts` draws the rows filed while working on the task.
 Only `settleCardFacts.ts` imports any of them, so an edit to one selects the unit tests the facts select;

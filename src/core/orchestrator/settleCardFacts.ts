@@ -45,12 +45,14 @@ import {
   type SaidSentence,
   said,
   saidMark,
+  saidPart,
   saidSentence,
   saidTitle,
   saidWords,
 } from "@shared/i18n/said";
 import { HELD_LINE, heldMerges, mergeActionsOf } from "@shared/mergeHeld";
 import type { ProjectFileChange, ProjectSettingChange } from "@shared/projectFiles";
+import { codeOwnerHandles, offersReviewDraft, reviewWho } from "@shared/pullReview";
 import { opensPullRequest, type RepoDelivery, reviewGateOn } from "@shared/repos";
 import {
   BATCH_CHECK_SAID,
@@ -80,11 +82,14 @@ import { escapeCardText } from "./cardText";
 import { ChangeBase } from "./changeBase";
 import { checkVerdicts } from "./checkVerdicts";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
+import { draftApprovalWords, draftOnlyWords } from "./draftApprovalWords";
+import { currentHandoff } from "./draftHandoff";
 import { ownChangeLines } from "./ownChangeLines";
+import { offeredDraftReview, offeredPullReview, owedProjectReview } from "./pullReviews";
 import { batchCheck } from "./settleBatchCheck";
 import { FOLLOWUPS, followupNotice } from "./settleFollowups";
 import { projectFilesLine } from "./settleProjectFiles";
-import { drawApprovalState, drawReviewState } from "./settleReviewStates";
+import { drawReviewState } from "./settleReviewState";
 import { type TheirChange, type TheirStory, theirChangeOf } from "./theirChange";
 
 /**
@@ -685,8 +690,58 @@ export class SettleFacts {
       their,
       open: !scoped && this.host.reviewOpen(record.id),
     });
+    // A review the host requires of the pull request on offer (docs/forge.md,
+    // "A review the host requires"): who it waits on or who asked for
+    // changes. Its own fact, beside the crew's Review above.
     const gateOn = reviewGateOn(record.repoId ? this.options.repos.get(record.repoId) : undefined);
-    const draft = drawApprovalState(state, factsDelivery, gateOn);
+    const offeredReview = offeredPullReview(factsDelivery);
+    const approval = offeredReview?.projectRule && !gateOn ? undefined : offeredReview;
+    // The crew's review draft (docs/forge.md, "A project whose merges need a
+    // review"): who the click would ask, before anyone has seen it.
+    const handoff = currentHandoff(factsDelivery);
+    const sendOnly = handoff?.draft;
+    const draft = sendOnly || offersReviewDraft(factsDelivery);
+    if (draft) {
+      const kept = offeredDraftReview(factsDelivery);
+      state(
+        "approval",
+        "idle",
+        saidMark(said("settleApprovalLabel")),
+        saidMark(sendOnly ? draftOnlyWords(handoff) : draftApprovalWords(kept, gateOn)),
+      );
+    } else if (approval) {
+      const who = reviewWho(approval);
+      // Each reviewer asked as a code owner is marked; all of them in one word.
+      const owners = codeOwnerHandles(approval);
+      const held =
+        approval.state === "changes-requested"
+          ? who
+            ? saidPart("settleApprovalChangesBy", { who })
+            : saidPart("settleApprovalChanges")
+          : who
+            ? !owners
+              ? saidPart("settleApprovalWaitsOn", { who })
+              : owners === who
+                ? saidPart("settleApprovalWaitsOnOwners", { who })
+                : saidPart("settleApprovalWaitsOnSomeOwners", { who, owners })
+            : saidPart("settleApprovalNoOne");
+      state(
+        "approval",
+        approval.state === "changes-requested" ? "warn" : "idle",
+        saidMark(said("settleApprovalLabel")),
+        // The button then merges at once, so the strip promises no wait.
+        saidMark(
+          approval.signInMaySkip ? said("settleApprovalSignInMaySkip", { state: held }) : held,
+        ),
+      );
+    } else if (owedProjectReview(factsDelivery, gateOn)) {
+      state(
+        "approval",
+        "idle",
+        saidMark(said("settleApprovalLabel")),
+        saidMark(said("settleApprovalUnread")),
+      );
+    }
     // The captain's standing override (docs/delivery-rigor.md, "The
     // holds"): what his words passed, with his words and how long on rest.
     // One for an earlier version passes nothing now, so it shows nothing.

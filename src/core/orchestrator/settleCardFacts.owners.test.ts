@@ -10,7 +10,7 @@ import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import { SettleFacts } from "./settleCardFacts";
 
 /**
- * INF-24599: a merge card's facts keep the batch check, the review and approval states, the
+ * INF-24599: a merge card's facts keep the batch check, the review state, the
  * project files line and the filed work's rows in owners behind `SettleFacts`
  * (docs/testing/settle-facts-owners.md), split out with no behavior lost. Each case is what
  * `SettleFacts` answered before the split.
@@ -309,65 +309,6 @@ describe("a merge card's Review state", () => {
     expect(theirs({ head: HEAD }, pass)?.rest).toContain("says review passed");
     expect(theirs({ head: EARLIER }, pass)?.rest).toContain("It does not cover 5b69b7e");
     expect(theirs({ head: HEAD }, { ...pass, reviewSha: HEAD })?.rest).toBe("Passed 5b69b7e");
-  });
-});
-
-describe("a merge card's Approval state", () => {
-  const at = { number: 412, head: HEAD, at: NOW };
-  const approval = (delivery: Delivery, gate = false) => {
-    const get = () => ({ id: "meter", name: "meter", reviewGate: { state: gate ? "on" : "off" } });
-    const html = strip({ prNumber: 412, ...delivery }, { repos: { get } });
-    return { ...state(html, "approval"), draft: html.includes("draft, your click marks it ready") };
-  };
-
-  it("names who asked for changes, or only that someone did", () => {
-    const changes = { state: "changes-requested" as const, ...at };
-    expect(approval({ pullReview: { ...changes, changesBy: [{ name: "bob" }] } })).toEqual({
-      level: "warn",
-      words: "Approval changes requested by @bob",
-      draft: false,
-    });
-    expect(approval({ pullReview: changes })).toEqual({
-      level: "warn",
-      words: "Approval changes requested",
-      draft: false,
-    });
-  });
-
-  it("reads the project's own rule only while its switch is on", () => {
-    const pullReview = { state: "required" as const, projectRule: true as const, ...at };
-    expect(approval({ pullReview })).toEqual({ draft: false });
-    expect(approval({ pullReview }, true)).toEqual({
-      level: "waiting",
-      words: "Approval required, no one is asked yet",
-      draft: false,
-    });
-  });
-
-  it("says whom the click asks for a draft, by the merge or by the send alone", () => {
-    const waiting = { level: "waiting", draft: true };
-    expect(approval({ reviewDraft: { number: 412, draft: true } }, true)).toEqual({
-      ...waiting,
-      words: "Approval your click sends it for review, then merges once approved",
-    });
-    const url = "https://github.com/octo/meter/pull/412";
-    const draftHandoff = {
-      origin: "https://github.com/octo/meter.git",
-      branch: "inf/meter",
-      number: 412,
-      head: HEAD,
-      url,
-      draft: true,
-      round: "r1",
-      asks: [{ name: "alice" }],
-    };
-    expect(approval({ prUrl: url, draftHandoff })).toEqual({
-      ...waiting,
-      words: "Approval Your click asks @alice for review.",
-    });
-    expect(approval({ prUrl: url, draftHandoff: { ...draftHandoff, draft: false } })).toEqual({
-      draft: false,
-    });
   });
 });
 

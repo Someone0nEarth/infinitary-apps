@@ -14,7 +14,7 @@ const OWNERS = [
   "settleBatchCheck.ts",
   "settleFollowups.ts",
   "settleProjectFiles.ts",
-  "settleReviewStates.ts",
+  "settleReviewState.ts",
 ];
 /** Drive the facts themselves, or a card that shows them. */
 const READERS = [

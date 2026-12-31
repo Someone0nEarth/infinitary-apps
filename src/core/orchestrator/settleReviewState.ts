@@ -8,12 +8,8 @@ import {
   saidMark,
   saidPart,
 } from "@shared/i18n/said";
-import { codeOwnerHandles, offersReviewDraft, reviewWho } from "@shared/pullReview";
 import { REVIEW_SAID } from "@shared/vocabulary";
 import type { TaskDelivery } from "../storage/taskRecords";
-import { draftApprovalWords, draftOnlyWords } from "./draftApprovalWords";
-import { currentHandoff } from "./draftHandoff";
-import { offeredDraftReview, offeredPullReview, owedProjectReview } from "./pullReviews";
 import { reviewCoversHead, reviewPassesUnpushed, reviewSameFilesAt } from "./reviewCarry";
 import { reviewSlot, type TheirChange } from "./theirChange";
 
@@ -173,66 +169,4 @@ function reviewRestSaid(
       risk: RISK_SAID[risk],
     });
   return more ? said("settleReviewRestEnd", { verdict }) : verdict;
-}
-
-/**
- * The Approval state: a review the host requires of the pull request on
- * offer (docs/forge.md, "A review the host requires"), who it waits on or
- * who asked for changes. Its own fact, beside the crew's Review. Returns
- * whether the change is a draft the click would send for review.
- */
-export function drawApprovalState(
-  state: DrawState,
-  delivery: TaskDelivery | null | undefined,
-  gateOn: boolean,
-): boolean {
-  const offeredReview = offeredPullReview(delivery);
-  const approval = offeredReview?.projectRule && !gateOn ? undefined : offeredReview;
-  // The crew's review draft (docs/forge.md, "A project whose merges need a
-  // review"): who the click would ask, before anyone has seen it.
-  const handoff = currentHandoff(delivery);
-  const sendOnly = handoff?.draft;
-  const draft = sendOnly || offersReviewDraft(delivery);
-  if (draft) {
-    const kept = offeredDraftReview(delivery);
-    state(
-      "approval",
-      "idle",
-      saidMark(said("settleApprovalLabel")),
-      saidMark(sendOnly ? draftOnlyWords(handoff) : draftApprovalWords(kept, gateOn)),
-    );
-  } else if (approval) {
-    const who = reviewWho(approval);
-    // Each reviewer asked as a code owner is marked; all of them in one word.
-    const owners = codeOwnerHandles(approval);
-    const held =
-      approval.state === "changes-requested"
-        ? who
-          ? saidPart("settleApprovalChangesBy", { who })
-          : saidPart("settleApprovalChanges")
-        : who
-          ? !owners
-            ? saidPart("settleApprovalWaitsOn", { who })
-            : owners === who
-              ? saidPart("settleApprovalWaitsOnOwners", { who })
-              : saidPart("settleApprovalWaitsOnSomeOwners", { who, owners })
-          : saidPart("settleApprovalNoOne");
-    state(
-      "approval",
-      approval.state === "changes-requested" ? "warn" : "idle",
-      saidMark(said("settleApprovalLabel")),
-      // The button then merges at once, so the strip promises no wait.
-      saidMark(
-        approval.signInMaySkip ? said("settleApprovalSignInMaySkip", { state: held }) : held,
-      ),
-    );
-  } else if (owedProjectReview(delivery, gateOn)) {
-    state(
-      "approval",
-      "idle",
-      saidMark(said("settleApprovalLabel")),
-      saidMark(said("settleApprovalUnread")),
-    );
-  }
-  return draft;
 }
