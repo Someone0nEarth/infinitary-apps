@@ -56,27 +56,28 @@ describe("which Infinitary.exe processes the Windows check reads as started on t
   });
 });
 
-// The update check (windows.yml run 53025381667) failed with the hand-over's
-// old window ended and its new one open: the old window's number, 1908, was
-// another program's by then. The starts are stand-ins.
+// The update check failed with the hand-over's old window ended and its new one open, since the old
+// window's number still answered (windows.yml run 53025381667). Repeated 80 times on two fresh
+// machines, that number was twice a console Windows had just opened (run 53032208340): 10512 is
+// one of the two, as Windows listed it before and after.
 describe("which processes the Windows check reads as still running", () => {
-  const seen = Date.parse("2026-12-31T20:12:20.500Z");
-  const before = { pid: 1908, started: at("2026-12-31T20:12:14.000Z", 318_204) };
-  const after = { pid: 1908, started: at("2026-12-31T20:12:35.000Z", 40_117) };
+  const window = { pid: 10512, started: at("2026-12-31T20:28:07.000Z", 466_209) };
+  const seen = Date.parse("2026-12-31T20:28:12.000Z");
+  const later = { pid: 10512, started: at("2026-12-31T20:28:24.000Z", 614_554) };
 
   it("keeps the process it saw and drops its number once a later process holds it", () => {
-    expect(stillThere([1908], seen, [before])).toEqual([1908]);
-    expect(stillThere([1908], seen, [after])).toEqual([]);
-    expect(stillThere([1908], seen, [])).toEqual([]);
+    expect(stillThere([10512], seen, [window])).toEqual([10512]);
+    expect(stillThere([10512], seen, [later])).toEqual([]);
+    expect(stillThere([10512], seen, [])).toEqual([]);
   });
 
   it("keeps each of several processes on its own, in the order asked", () => {
-    const other = { pid: 3412, started: at("2026-12-31T20:11:50.000Z", 0) };
-    expect(stillThere([3412, 1908], seen, [before, other])).toEqual([3412, 1908]);
-    expect(stillThere([3412, 1908], seen, [after, other])).toEqual([3412]);
+    const other = { pid: 3412, started: at("2026-12-31T20:27:50.000Z", 0) };
+    expect(stillThere([3412, 10512], seen, [window, other])).toEqual([3412, 10512]);
+    expect(stillThere([3412, 10512], seen, [later, other])).toEqual([3412]);
   });
 
   it("counts a holder Windows gives no start for as still running, so no wait for an end passes on it", () => {
-    expect(stillThere([1908], seen, [{ pid: 1908, started: 0 }])).toEqual([1908]);
+    expect(stillThere([10512], seen, [{ pid: 10512, started: 0 }])).toEqual([10512]);
   });
 });
