@@ -708,9 +708,9 @@ async function buildServices(
     rules: () => automationScheduler?.rules(),
   });
   secretKeys.attach(secrets);
-  // A Google sign-in an earlier version kept in its own file, the keys an
-  // earlier version kept on an MCP server's line, and a decision model's key
-  // an earlier version kept in its own file move into Secrets now.
+  // The keys an earlier version kept outside Secrets, a Google sign-in's, an
+  // MCP server's or a decision model's, move into it now, and the integration
+  // keys an earlier run was still ending leave it.
   void moveIntegrationKeys();
   void moveDecisionKeys();
   // Each sign-in where projects live keeps its token in Secrets from now on,
