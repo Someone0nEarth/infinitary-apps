@@ -66,6 +66,7 @@ import {
 } from "./pnpmCommand";
 import { ReviewBases } from "./reviewBases";
 import { changedPaths, readBranchHead, readSince } from "./reviewRevision";
+import { type ScriptShell, scriptShell } from "./scriptShell";
 import { MergeSigner } from "./signedMerge";
 import { type ApprovedVersion, stackedBase } from "./stackedBase";
 import { type DispatchBase, type DispatchBaseOptions, StartBases } from "./startBases";
@@ -350,18 +351,24 @@ export class WorkspaceService {
       ? [this.options.pnpm]
       : await pnpmCommand(env);
     if (!pnpm) return { outcome: "failed", ms: Date.now() - started, error: PNPM_NOT_FOUND };
-    const base = ["install", "--frozen-lockfile", ...PNPM_UNATTENDED];
+    let shell: ScriptShell | undefined;
     try {
-      await this.pnpm(pnpm, cwd, [...base, "--offline"], env);
-      return { outcome: "offline", ms: Date.now() - started };
-    } catch {
-      // The shared store lacks something: fetch it.
-    }
-    try {
+      shell = await scriptShell(cwd, () =>
+        this.pnpm(pnpm, cwd, ["config", "get", "script-shell"], env),
+      );
+      const base = ["install", "--frozen-lockfile", ...PNPM_UNATTENDED, ...shell.args];
+      try {
+        await this.pnpm(pnpm, cwd, [...base, "--offline"], env);
+        return { outcome: "offline", ms: Date.now() - started };
+      } catch {
+        // The shared store lacks something: fetch it.
+      }
       await this.pnpm(pnpm, cwd, base, env);
       return { outcome: "online", ms: Date.now() - started };
     } catch (caught) {
       return { outcome: "failed", ms: Date.now() - started, error: installError(caught) };
+    } finally {
+      await shell?.done();
     }
   }
 
@@ -370,7 +377,7 @@ export class WorkspaceService {
     cwd: string,
     args: string[],
     env: NodeJS.ProcessEnv,
-  ): Promise<void> {
+  ): Promise<string> {
     const [file, ...words] = pnpm;
     // An install links thousands of files and may build native modules:
     // below the UI, with everything it starts (../utilityQos.ts).
@@ -382,10 +389,10 @@ export class WorkspaceService {
       env,
     });
     const { child } = install;
-    // A project's script that reads its input would hold the install to its limit on an open pipe.
+    // Whatever reads this input would hold the install to its limit on an open pipe (`scriptShell`).
     child.stdin?.end();
     if (child.pid !== undefined) child.once("exit", processRoots.addOwnWork(child.pid));
-    await install;
+    return (await install).stdout;
   }
 
   /**

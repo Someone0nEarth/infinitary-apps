@@ -6,7 +6,7 @@
  * and the real pnpm this checkout pins, with no network.
  */
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanGitEnv } from "../../../tests/helpers/gitHttpHost";
@@ -184,6 +184,31 @@ describe("a project's Git hooks in the working copies the app prepares (#2875)",
       await workspace.poolSettled();
       await workspace.deletionsSettled();
     }
+  });
+
+  // #2875's fix, point 2: pnpm gives a workspace project's scripts an input of its own that never
+  // ends, and a script that reads it held the install to its limit of ten minutes.
+  it("are set up in a project with a workspace file, by the shell it names, though its script reads its input to the end", async () => {
+    const { folder } = project();
+    const shell = join(scratchDir("infinitary-own-shell-"), "it's own sh");
+    writeFileSync(shell, '#!/bin/sh\ntouch by-own-shell\nexec /bin/sh "$@"\n', { mode: 0o755 });
+    writeFileSync(
+      join(folder, "pnpm-workspace.yaml"),
+      `packages:\n  - "."\nscriptShell: ${JSON.stringify(shell)}\n`,
+    );
+    g(folder, "add", "-A");
+    g(folder, "commit", "-qm", "chore: add a workspace file");
+    g(folder, "push", "-q", "origin", "main");
+    const workspace = new WorkspaceService(appPathsFor(scratchDir("infinitary-ws-")), {
+      installTimeoutMs: 20_000,
+    });
+    const copy = await workspace.createTaskWorktree("aaaa1111", folder);
+    expect(await workspace.installDependencies(copy.cwd)).toMatchObject({
+      outcome: "offline",
+      hooks: { names: ["pre-commit"] },
+    });
+    expect(existsSync(join(copy.cwd, "by-own-shell"))).toBe(true);
+    expect(commitsSecret(copy.cwd)).toBe(false);
   });
 
   it("refuse a secret in a computer that runs work's own copies, whose clone starts with no hooks path", async () => {

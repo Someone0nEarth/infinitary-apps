@@ -1726,6 +1726,7 @@ The owner's verdict: git is bundled with the app, the GitHub Desktop model, beca
   under which such installers skip themselves,
   gives the project's scripts an empty input,
   so none can wait for an answer,
+  through a shell of its own around the one pnpm would use, since pnpm 9 to 11 can keep a script's input open (`scriptShell`; on Windows the install's time limit alone holds),
   and turns off by name the two things pnpm does without `CI` that a copy cannot take,
   its question before it replaces `node_modules` and its links to a folder outside the copy (`PNPM_UNATTENDED`, `pnpmCommand.ts`).
   A closed task's kept copy has its `node_modules` and none of the project's other ignored files,

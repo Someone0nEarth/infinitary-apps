@@ -88,7 +88,13 @@ describe("dependency install at commission (interaction P0, WI-7)", () => {
     const { workspace, ws } = await worktreeWithLockfile(stub.bin);
     const result = await workspace.installDependencies(ws.cwd);
     expect(result.outcome).toBe("offline");
-    expect(stub.calls()).toEqual([[realpathSync(ws.cwd), `${INSTALL} --offline`]]);
+    // First which shell the project's scripts run in, which the install then wraps (`scriptShell`).
+    const gitDir = await git(ws.cwd, ["rev-parse", "--absolute-git-dir"]);
+    const shell = `--config.script-shell=${join(gitDir, "infinitary-script-shell")}`;
+    expect(stub.calls()).toEqual([
+      [realpathSync(ws.cwd), "config get script-shell"],
+      [realpathSync(ws.cwd), `${INSTALL} ${shell} --offline`],
+    ]);
   });
 
   function directoryWithLockfile(pnpm: string) {
