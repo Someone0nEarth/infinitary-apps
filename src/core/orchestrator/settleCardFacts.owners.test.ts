@@ -246,7 +246,9 @@ describe("a merge card's Review state", () => {
       words: "Review passed at an earlier version",
       rest: uncovered,
     });
-    expect(review({ ...pass, unpushed: { pushed: HEAD, commits: [EARLIER], at: 1 } })).toEqual({
+    expect(
+      review({ ...pass, unpushed: { pushed: HEAD, head: EARLIER, commits: [EARLIER] } }),
+    ).toEqual({
       level: "warn",
       words: "Review passed at a newer version",
       rest: uncovered,
@@ -261,7 +263,7 @@ describe("a merge card's Review state", () => {
   });
 
   it("names the task that earned a pass, never one that earned findings", () => {
-    const reviewFrom = { taskId: "t0", key: "SCR-7" };
+    const reviewFrom = { taskId: "t0", key: "SCR-7", title: "Read the meter", proof: false };
     expect(review({ reviewVerdict: "pass", reviewFrom })?.words).toBe("Review passed in SCR-7");
     expect(review({ reviewVerdict: "findings", reviewFrom })?.words).toBe("Review findings");
   });
