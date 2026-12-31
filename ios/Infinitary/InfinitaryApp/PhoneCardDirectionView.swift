@@ -41,7 +41,7 @@ private struct PhoneCardDirectionPopover: ViewModifier {
     @Environment(PhonePanelsModel.self) private var panels: PhonePanelsModel?
 
     func body(content: Content) -> some View {
-        // No arrow edge: the system opens it under the link, or over it where the room under is too short.
+        // No arrow edge: the system picks the side of the link with room, on iPad also its left or right.
         content.popover(isPresented: Binding(get: { shown && host.direction != nil }, set: { if !$0 { host.direction = nil } }),
                         attachmentAnchor: .rect(.rect(host.direction?.box ?? .zero))) {
             if let direction = host.direction {

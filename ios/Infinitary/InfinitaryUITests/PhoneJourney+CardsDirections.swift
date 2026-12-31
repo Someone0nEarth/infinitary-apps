@@ -118,13 +118,14 @@ extension PhoneJourney {
         XCTAssertEqual(app.staticTexts["card-direction-words"].label, words)
     }
 
-    /// The words sit right under or right over their link, spanning its middle, never across it.
+    /// The words sit by their link, on whichever side the system chose: level with the link's middle on that side, never across it.
     private func expectWordsBeside(_ link: XCUIElement) {
         let head = app.staticTexts["card-direction-id"], words = app.staticTexts["card-direction-words"]
         waitForSteadyTarget(head)
-        let under = head.frame.minY - link.frame.maxY, over = link.frame.minY - words.frame.maxY
-        let spans = (words.frame.minX...words.frame.maxX).contains(link.frame.midX)
-        XCTAssertTrue(((0...80).contains(under) || (0...80).contains(over)) && spans,
+        let near: ClosedRange<CGFloat> = 0...80, at = link.frame, shown = head.frame.union(words.frame)
+        let underOrOver = near.contains(shown.minY - at.maxY) || near.contains(at.minY - shown.maxY)
+        let leftOrRight = near.contains(shown.minX - at.maxX) || near.contains(at.minX - shown.maxX)
+        XCTAssertTrue((underOrOver && (shown.minX...shown.maxX).contains(at.midX)) || (leftOrRight && (shown.minY...shown.maxY).contains(at.midY)),
                       "The words are not beside their link: \(link.frame), \(head.frame), \(words.frame)")
     }
 }
