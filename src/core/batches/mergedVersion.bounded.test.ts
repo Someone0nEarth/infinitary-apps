@@ -1,6 +1,7 @@
 import type { BatchChange, BatchRecord } from "@shared/batches";
 import { expect, it } from "vitest";
 import { id, REPO, setup } from "../../../tests/helpers/batchesHarness";
+import { freeSpentMemory } from "../../../tests/helpers/spentMemory";
 
 // Intent: outside issue #2971 and its task: "when the merged version is one in open.earlier, settle
 // the changes it carried, put the others back in line with their approvals and end the batch";
@@ -151,6 +152,7 @@ it("ends a batch at whichever version of its branch the host merged, each change
       for (const bare of [false, true])
         for (const restart of [false, true]) {
           const found = await broken({ tasks, steps, merged, bare, restart });
+          await freeSpentMemory();
           if (found === "no such version") continue;
           tried++;
           const name = `${tasks.length} changes; ${steps.map((step) => `${step.task} ${step.kind}`).join(", ") || "no step"}; merged ${merged}${bare ? "; no commits kept" : ""}${restart ? "; restart" : ""}`;
