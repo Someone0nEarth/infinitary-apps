@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { BrowserKey } from "@core/browser/keys";
 import {
   applyDrawn,
+  applyEditors,
   applyMarks,
   applyScreen,
   applyTextLayout,
@@ -34,6 +35,7 @@ import { furnishDocument, guardDocument, prepareDocument } from "./pageDocument"
 import { focusedField } from "./pageField";
 import { answerScript, type Holding, holdPage, newHolding } from "./pageHold";
 import { inputsBesideStill, takeStill, WATCH_QUALITY } from "./pageStill";
+import { chooseOption, focusElement, type PageElement } from "./pageTyping";
 import { cropPng } from "./pngCrop";
 import { POINTER_BUTTONS } from "./pointerArrival";
 import { PageFrames, type SessionSend } from "./taskBrowserFrames";
@@ -67,31 +69,6 @@ const KEYS: Record<BrowserKey, KeyDef> = {
   Home: { key: "Home", code: "Home", keyCode: 36 },
   End: { key: "End", code: "End", keyCode: 35 },
 };
-
-/** Select what a field holds, so the text typed next replaces it. */
-const SELECT_ALL = `function () {
-  if (typeof this.select === "function") { this.select(); return; }
-  const range = document.createRange();
-  range.selectNodeContents(this);
-  const selection = getSelection();
-  selection.removeAllRanges();
-  selection.addRange(range);
-}`;
-
-/** Choose a list's option by label (or value), as a person's pick would announce it. */
-const CHOOSE_OPTION = `function (wanted) {
-  if (!(this instanceof HTMLSelectElement)) return { kind: "not-a-list" };
-  const norm = (text) => String(text).replace(/\\s+/g, " ").trim().toLowerCase();
-  const options = Array.from(this.options);
-  const match =
-    options.find((option) => norm(option.label) === norm(wanted)) ||
-    options.find((option) => option.value === wanted);
-  if (!match) return { kind: "no-match", options: options.map((option) => option.label.trim()) };
-  match.selected = true;
-  this.dispatchEvent(new Event("input", { bubbles: true }));
-  this.dispatchEvent(new Event("change", { bubbles: true }));
-  return { kind: "chosen" };
-}`;
 
 /** The engine's own permissions a yes to each ask grants: none for a passkey, which the page's call itself asks. */
 const ASK_PERMISSIONS: Record<HostAskKind, readonly AskPermission[]> = {
@@ -1126,6 +1103,28 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
     return resolved.object?.objectId;
   };
 
+  const elementOf = (target: number): PageElement => {
+    const { sessionId, node } = placed(target);
+    return {
+      focus: () => sendTo("DOM.focus", { backendNodeId: node }, sessionId),
+      call: async (functionDeclaration, ...values) => {
+        const objectId = await objectOf(target);
+        if (!objectId) return undefined;
+        const { result } = await sendTo<{ result?: { value?: unknown } }>(
+          "Runtime.callFunctionOn",
+          {
+            objectId,
+            functionDeclaration,
+            arguments: values.map((value) => ({ value })),
+            returnByValue: true,
+          },
+          sessionId,
+        );
+        return result?.value;
+      },
+    };
+  };
+
   const boxOf = async (target: number, scroll = true): Promise<HostBrowserBox | null> => {
     try {
       const at = frames.placeOf(target);
@@ -1268,14 +1267,16 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
             { computedStyles: [...SNAPSHOT_STYLES], includeDOMRects: false },
             sessionId,
           );
-          const drawn = applyDrawn(applyTyped(nodes, snapshot), {
+          const drawn = applyDrawn(applyTyped(applyEditors(nodes, snapshot), snapshot), {
             drawnTyped: unreadTyped(snapshot, placed ? nodes : []),
             drawnText: drawnText(snapshot, placed ? nodes : []),
           });
           const marked = applyMarks(applyTextLayout(drawn, snapshot), marksFromSnapshot(snapshot));
           return sessionId ? marked : applyScreen(marked, screenFromSnapshot(snapshot, state.size));
         } catch {
-          return applyDrawn(applyTyped(nodes, undefined), { drawnTyped: ["unknown"] });
+          return applyDrawn(applyTyped(applyEditors(nodes, undefined), undefined), {
+            drawnTyped: ["unknown"],
+          });
         }
       });
     },
@@ -1340,20 +1341,8 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
       }
       return true;
     },
-    focus: async (target, options) => {
-      // Typing then goes to the page's own session, which sends it to the focused frame.
-      const { sessionId, node } = placed(target);
-      await sendTo("DOM.focus", { backendNodeId: node }, sessionId);
-      if (!options?.selectAll) return;
-      const objectId = await objectOf(target);
-      if (objectId) {
-        await sendTo(
-          "Runtime.callFunctionOn",
-          { objectId, functionDeclaration: SELECT_ALL },
-          sessionId,
-        );
-      }
-    },
+    // Typing then goes to the page's own session, which sends it to the focused frame.
+    focus: async (target, options) => focusElement(elementOf(target), options),
     insertText: async (text) => {
       await act("Input.insertText", [{ text }]);
     },
@@ -1395,26 +1384,7 @@ export function protocolCommands(page: ProtocolPage, state: ProtocolState): Prot
       // reads the page (wheelScroll).
       await wheelScroll(send, direction, state.size);
     },
-    choose: async (target, option) => {
-      const objectId = await objectOf(target);
-      if (!objectId) return { kind: "not-a-list" };
-      const result = await sendTo<{ result?: { value?: unknown } }>(
-        "Runtime.callFunctionOn",
-        {
-          objectId,
-          functionDeclaration: CHOOSE_OPTION,
-          arguments: [{ value: option }],
-          returnByValue: true,
-        },
-        placed(target).sessionId,
-      );
-      const value = result.result?.value as
-        | { kind: "chosen" }
-        | { kind: "no-match"; options: string[] }
-        | { kind: "not-a-list" }
-        | undefined;
-      return value ?? { kind: "not-a-list" };
-    },
+    choose: async (target, option) => chooseOption(elementOf(target), option),
     capture: async ({ fullPage, target }) => {
       const size = state.size;
       // A clip is in document coordinates, so the visible page starts where
