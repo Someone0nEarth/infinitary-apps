@@ -193,7 +193,7 @@ const READS = new Set([
 const cleanups = new GitCleanups({
   clean: (gitFolder) =>
     cleanUp(gitFolder, {
-      run: (args) => runGit(gitFolder, args, { ownGroup: true }),
+      run: (args, options) => runGit(gitFolder, args, { ...options, ownGroup: true }),
       queued: (prune) =>
         withWorktreeFiles(gitFolder, "cleanup-worktree-prune", (common) =>
           holdingAwayCopies(common, prune),
