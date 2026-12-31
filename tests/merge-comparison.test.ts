@@ -2,7 +2,14 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import { haiku, jev } from "../scripts/merge-study/answerers";
 import { result } from "../scripts/merge-study/calibration";
-import { freshCandidates, passes, referenceJournal, referenceRun, selectionPanel, winner } from "../scripts/merge-study/comparison";
+import {
+  freshCandidates,
+  passes,
+  referenceJournal,
+  referenceRun,
+  selectionPanel,
+  winner,
+} from "../scripts/merge-study/comparison";
 import { developmentHash, loadSplit } from "../scripts/merge-study/inputs";
 import { agree } from "../scripts/merge-study/precision";
 import { scratchDir } from "./helpers/scratchDirs";
@@ -54,7 +61,11 @@ it("retains an unparsed Haiku reply but not an interrupted reference call", () =
       const restored = referenceJournal(out, model, hash).get(0, reply.id);
       expect(restored).toEqual(reply);
       expect(referenceRun(data, [restored!], model).metrics).toMatchObject({
-        failed: 1, answerRate: 0, wrongMerges: 0, recall: 0, dispositionAccuracy: 0,
+        failed: 1,
+        answerRate: 0,
+        wrongMerges: 0,
+        recall: 0,
+        dispositionAccuracy: 0,
       });
     }
   }
@@ -92,7 +103,9 @@ it("leaves the original-example QLoRA out of every selection panel", () => {
       if (selectionPanel(panel, capped)) accepted.push(panel);
     }
     const complete = ["raw", "thinking", "today", "varied", "cautious"];
-    expect(accepted).toEqual(capped ? [["raw", "today", "varied", "cautious"], complete] : [complete]);
+    expect(accepted).toEqual(
+      capped ? [["raw", "today", "varied", "cautious"], complete] : [complete],
+    );
   }
 });
 

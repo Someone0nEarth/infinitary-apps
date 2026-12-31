@@ -9,24 +9,24 @@ import { hostEnv } from "../src/core/hostEnv";
 const control = loadSplit("held-out");
 const original = control.examples;
 
-// SHA-256 of the 900 public prompts that reproduced the first study's saved answers on Colab.
+// The control must keep the 900 prompts whose first order reproduced all 300 saved answers.
 it("replays the frozen merge14 control export even when the app asks another question", () => {
   expect(sha(JSON.stringify(e4bExport(control)) + "\n")).toBe(
     "e7c703d70567bbefc69619773fe0b66ea7f8eb7b4b7ced29926cb140a2847281",
   );
 });
 
-// The E4B control must reproduce the old first asking and change only option order on the next two.
+// The E4B comparison varies only choice order, never the evidence or a target in the prompt.
 it("keeps all old public prompts label-free and uses three distinct orders", () => {
   for (const source of original) {
-    const { criteria, ...first } = render({ ...source, split: "e4b-control" });
-    const orders = new Set<string>();
-    for (const round of [0, 1, 2]) {
-      const { criteria: shuffled, ...same } = render({ ...source, split: "e4b-control" }, round);
-      expect(same).not.toHaveProperty("expected");
+    const example = { ...source, split: "e4b-control" };
+    const { criteria, ...first } = render(example);
+    expect(first).not.toHaveProperty("expected");
+    const orders = new Set([JSON.stringify(Object.keys(criteria))]);
+    for (const round of [1, 2]) {
+      const { criteria: shuffled, ...same } = render(example, round);
       expect(same).toEqual(first);
       expect(shuffled).toEqual(criteria);
-      if (!round) expect(Object.keys(shuffled)).toEqual(Object.keys(criteria));
       orders.add(JSON.stringify(Object.keys(shuffled)));
     }
     expect(orders.size).toBe(3);
@@ -36,7 +36,14 @@ it("keeps all old public prompts label-free and uses three distinct orders", () 
 // The E4B method comparison uses the original-example QLoRA only on development questions.
 it("restricts the matched T4 control to development on the Colab scorer", () => {
   const all = ["held-out", "e4b-development", "e4b-fresh"];
-  const expected = { raw: all, thinking: all, today: all, varied: all, cautious: all, matched: ["e4b-development"] };
+  const expected = {
+    raw: all,
+    thinking: all,
+    today: all,
+    varied: all,
+    cautious: all,
+    matched: ["e4b-development"],
+  };
   const panels = execFileSync(
     "python3",
     ["-I", "-B", "tests/merge-study-splits.py", "scripts/merge-study/colab_score.py"],
