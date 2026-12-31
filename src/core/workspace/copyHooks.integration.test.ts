@@ -144,6 +144,48 @@ describe("a project's Git hooks in the working copies the app prepares (#2875)",
     },
   );
 
+  // The review of #2875's fix: an install that deletes pnpm's records forgets the build it
+  // blocked and ends well. A packed dependency, since pnpm checks a folder's afresh each time.
+  it("are set up in a new and a reused copy whose install still fails on a blocked dependency build", async () => {
+    const { folder } = project();
+    const packed = scratchDir("infinitary-needs-build-");
+    writeFileSync(
+      join(packed, "package.json"),
+      JSON.stringify({ name: "needs-build", version: "1.0.0", scripts: { postinstall: "exit 0" } }),
+    );
+    execFileSync("pnpm", ["pack", "--pack-destination", join(folder, "vendor")], {
+      cwd: packed,
+      stdio: "pipe",
+    });
+    const about = JSON.parse(readFileSync(join(folder, "package.json"), "utf8"));
+    about.dependencies["needs-build"] = "file:./vendor/needs-build-1.0.0.tgz";
+    writeFileSync(join(folder, "package.json"), JSON.stringify(about));
+    execFileSync("pnpm", ["install", "--lockfile-only", "--no-frozen-lockfile"], {
+      cwd: folder,
+      stdio: "pipe",
+      input: "",
+    });
+    g(folder, "add", "-A");
+    g(folder, "commit", "-qm", "chore: add a dependency that builds");
+    g(folder, "push", "-q", "origin", "main");
+    const workspace = new WorkspaceService(appPathsFor(scratchDir("infinitary-ws-")));
+    for (const [task, from] of [
+      ["aaaa1111", "new"],
+      ["bbbb2222", "pool"],
+    ] as const) {
+      const copy = await workspace.createTaskWorktree(task, folder);
+      expect(copy.acquired?.source).toBe(from);
+      expect(await workspace.installDependencies(copy.cwd)).toMatchObject({
+        outcome: "failed",
+        hooks: { names: ["pre-commit"] },
+      });
+      g(copy.cwd, "reset", "-q", "--hard", "origin/main");
+      await workspace.retireTaskWorktree(copy);
+      await workspace.poolSettled();
+      await workspace.deletionsSettled();
+    }
+  });
+
   it("refuse a secret in a computer that runs work's own copies, whose clone starts with no hooks path", async () => {
     const { origin } = project();
     const data = scratchDir("infinitary-second-computer-");

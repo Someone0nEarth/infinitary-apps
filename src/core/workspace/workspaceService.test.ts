@@ -39,9 +39,10 @@ vi.mock("../utilityQos", async (importOriginal) =>
   (await import("../../../tests/helpers/unclampedQos")).unclampedQos(importOriginal),
 );
 
-/** Each install's words: the lockfile as it is, and no question or outside folder CI once turned off. */
+/** Each install's words: the lockfile as it is, and no question or outside folder CI once turned off,
+ * and a whole install each time. */
 const INSTALL =
-  "install --frozen-lockfile --config.confirm-modules-purge=false --config.enable-global-virtual-store=false";
+  "install --frozen-lockfile --config.confirm-modules-purge=false --config.enable-global-virtual-store=false --config.optimistic-repeat-install=false";
 
 /**
  * A pnpm stand-in that logs its arguments and answers each attempt the way
@@ -119,16 +120,16 @@ describe("dependency install at commission (interaction P0, WI-7)", () => {
     expect(stub.calls().map(([, args]) => args)).toEqual([`${INSTALL} --offline`, INSTALL]);
   });
 
-  // #2875's fix, point 4: pnpm 12 writes its record before the project's scripts run, so with it
-  // kept an online attempt finds nothing to do and a failed prepare reads as installed.
-  it("leaves no record of a failed offline attempt for the online one to end well on", async () => {
+  // #2875's fix, point 4: with its record there, pnpm 12.5.1 ends an install at once, a failed
+  // prepare's retry included, unless this setting makes it whole.
+  it("reports a failed script though pnpm 12 recorded the offline attempt as installed", async () => {
     const pnpm = join(scratchDir("infinitary-pnpm-"), "pnpm-stub.sh");
     writeFileSync(
       pnpm,
       `#!/bin/sh
-[ -e node_modules/.modules.yaml ] || [ -e node_modules/.pnpm-workspace-state-v1.json ] && exit 0
+[ -e node_modules/.modules.yaml ] && [ "$PNPM_CONFIG_MODULES_CACHE_MAX_AGE" != 0 ] && exit 0
 mkdir -p node_modules
-touch node_modules/.modules.yaml node_modules/.pnpm-workspace-state-v1.json
+touch node_modules/.modules.yaml
 echo "cannot set up hooks" >&2
 exit 3
 `,

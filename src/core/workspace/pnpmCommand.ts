@@ -1,5 +1,3 @@
-import { join } from "node:path";
-import { readdir, rm } from "../plainFs";
 import { hostPlatform } from "../platform";
 import { onSearchPathLater } from "../userBin";
 
@@ -32,29 +30,24 @@ export type PnpmCommand = readonly [program: string, ...words: string[]];
 export const PNPM_NOT_FOUND = "pnpm not found";
 
 /**
- * What CI=true turned off in pnpm, by name: with no terminal it fails rather
- * than replace a node_modules laid out another way, and packages linked from
- * a folder outside the copy would stop the next task's install (`linkOutOf`).
+ * The first two are what CI=true turned off in pnpm, by name: with no
+ * terminal it fails rather than replace a node_modules laid out another way,
+ * and packages linked from a folder outside the copy would stop the next
+ * task's install (`linkOutOf`). The third is `PNPM_WHOLE_INSTALL`'s, for 11.
  */
 export const PNPM_UNATTENDED = [
   "--config.confirm-modules-purge=false",
   "--config.enable-global-virtual-store=false",
+  "--config.optimistic-repeat-install=false",
 ];
 
 /**
- * Clears what pnpm wrote down about the last install in node_modules, a kept
- * copy's or a failed attempt's, so the next one is a whole install that runs the project's own scripts.
- * pnpm 11 and 12 otherwise find nothing to do and run none, and what those
- * scripts made outside node_modules, Git hooks among it, went with the closed
- * task (#2875). 11 reads the workspace state file and 12 the modules file.
+ * Makes every attempt a whole install that runs the project's own scripts.
+ * pnpm 11 and 12 otherwise find nothing to do in a kept node_modules and run
+ * none, and what those scripts made outside it, Git hooks among it, went with
+ * the closed task (#2875); 12 also takes an offline attempt whose script
+ * failed for a finished one. Its command line refuses this setting, so it
+ * goes in the environment. Deleting pnpm's own records does the same but
+ * loses what only they hold, such as the dependency builds it blocked.
  */
-export async function forgetPnpmInstall(cwd: string): Promise<void> {
-  const modules = join(cwd, "node_modules");
-  const entries = await readdir(modules).catch((caught: NodeJS.ErrnoException) => {
-    if (caught.code === "ENOENT") return [];
-    throw caught;
-  });
-  for (const entry of entries)
-    if (entry === ".modules.yaml" || entry.startsWith(".pnpm-workspace-state"))
-      await rm(join(modules, entry), { force: true });
-}
+export const PNPM_WHOLE_INSTALL = { PNPM_CONFIG_MODULES_CACHE_MAX_AGE: "0" };

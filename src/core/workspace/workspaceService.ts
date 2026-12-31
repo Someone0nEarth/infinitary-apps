@@ -58,9 +58,9 @@ import {
 import { type FolderStartReading, ManagedCheckout } from "./managedCheckout";
 import type { ObjectFormat } from "./objectFormat";
 import {
-  forgetPnpmInstall,
   PNPM_NOT_FOUND,
   PNPM_UNATTENDED,
+  PNPM_WHOLE_INSTALL,
   type PnpmCommand,
   pnpmCommand,
 } from "./pnpmCommand";
@@ -344,6 +344,7 @@ export class WorkspaceService {
       // `packageManager` into a package.json that lacks it, an edit to the
       // task's branch; a corepack-enabled pnpm runs through corepack too.
       COREPACK_ENABLE_AUTO_PIN: "0",
+      ...PNPM_WHOLE_INSTALL,
     };
     const pnpm: PnpmCommand | null = this.options.pnpm
       ? [this.options.pnpm]
@@ -370,9 +371,6 @@ export class WorkspaceService {
     args: string[],
     env: NodeJS.ProcessEnv,
   ): Promise<void> {
-    // Before each attempt: pnpm 12 writes its record before the project's scripts run, so one that
-    // failed offline would read as installed to the online attempt.
-    await forgetPnpmInstall(cwd);
     const [file, ...words] = pnpm;
     // An install links thousands of files and may build native modules:
     // below the UI, with everything it starts (../utilityQos.ts).

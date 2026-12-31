@@ -1729,11 +1729,12 @@ The owner's verdict: git is bundled with the app, the GitHub Desktop model, beca
   and turns off by name the two things pnpm does without `CI` that a copy cannot take,
   its question before it replaces `node_modules` and its links to a folder outside the copy (`PNPM_UNATTENDED`, `pnpmCommand.ts`).
   A closed task's kept copy has its `node_modules` and none of the project's other ignored files,
-  so the app clears pnpm's record of the last install before each attempt (`forgetPnpmInstall`):
+  so two pnpm settings make every attempt a whole install (`PNPM_UNATTENDED`, `PNPM_WHOLE_INSTALL`):
   pnpm 11 and 12 otherwise find nothing to install and run none of the project's scripts,
   `postinstall` and those of its workspace packages included,
-  and pnpm 12 writes that record before the project's scripts run,
-  so a script that failed offline would read as installed to the online attempt.
+  and pnpm 12 takes an offline attempt whose script failed for a finished one.
+  The app deletes none of pnpm's own records,
+  which also hold the dependency builds pnpm blocked.
   The app installs only a project with a `pnpm-lock.yaml`;
   in an npm, Yarn or Bun project it only tells the crewmate which hooks are missing.
   After the install the app reads which hook files run in the copy,
