@@ -16,6 +16,7 @@ import { COMMITS_UNDER_READ, type SinceRead } from "@shared/work";
 import type { ChangeOnBatch, OwnEarlierAt } from "@shared/workCopies";
 import { retireCopy } from "../computers/copies";
 import { homeCopies } from "../computers/homeCopies";
+import { holdsNoFiles } from "../files/holdsNoFiles";
 import { refuseMounts } from "../folderMounts";
 import { hostEnv } from "../hostEnv";
 import type { AppPaths } from "../paths";
@@ -61,6 +62,7 @@ import {
   copyToCleanUp,
   type FolderLeft,
   folderAtCopy,
+  historyUnread,
   holds,
   type MovedCopyEnd,
   markCopy,
@@ -753,7 +755,14 @@ export class WorkspaceService {
     }
     const leftover = place.place === "take" ? place.source : null;
     const unindexed = place.place === "take" && place.unindexed;
-    if (place.place === "clear") await removeInPlace(cwd);
+    if (place.place === "clear") {
+      // Nobody can tell whose files a folder with no history holds: the task's own copy reads so too once its `.git` is gone.
+      if (!holdsNoFiles(cwd)) {
+        await refuseMounts(cwd);
+        throw historyUnread(cwd);
+      }
+      await removeInPlace(cwd);
+    }
     await forgetTaskClone(cwd);
     const existing = await branchExists(repo, branch);
     if (existing && !mayExist)
