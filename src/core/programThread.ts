@@ -51,7 +51,8 @@ export type Program = {
   /**
    * How long it may run, in milliseconds, before it is stopped as `late`.
    * Counted where it runs: time the main thread is held is never the
-   * program's, and a program that answered meanwhile keeps its answer.
+   * program's, and a program that answered meanwhile keeps its answer. One
+   * that ended but left another program holding its output is answered then.
    */
   limitMs?: number;
 };
@@ -75,7 +76,7 @@ export type ProgramEnd = {
 export type ProgramRun = {
   /** Its end, a failed one included: this never rejects. */
   ended: Promise<ProgramEnd>;
-  /** Ends it with SIGTERM; nothing once it ended or was stopped. */
+  /** Ends it with SIGTERM; once it ended, only stops waiting for programs that still hold its output. */
   stop(): void;
 };
 
@@ -126,9 +127,21 @@ function programs(spawn, answer) {
     function letGo() {
       for (const stream of ["stdout", "stderr"]) if (child[stream]) child[stream].destroy();
     }
+    // What a program wrote before it ended is still to be read. A turn of the
+    // loop that brings nothing more says all of it was.
+    function letGoOnceRead(read) {
+      const now = bytes.stdout + bytes.stderr;
+      if (over || now === read) letGo();
+      else setImmediate(letGoOnceRead, now);
+    }
     function end() {
-      if (ending || child.exitCode !== null || child.signalCode !== null) return false;
+      if (ending) return false;
       ending = true;
+      if (child.exitCode !== null || child.signalCode !== null) {
+        // Only a program it left running can still hold the pipes, for as long as that one lives.
+        letGoOnceRead();
+        return false;
+      }
       // Programs it started hold these pipes too: the run ends when it does.
       letGo();
       try {

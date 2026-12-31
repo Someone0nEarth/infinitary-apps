@@ -241,6 +241,33 @@ describe("a project's Git hooks in the working copies the app prepares (#2875)",
     expect(existsSync(join(copy.cwd, "script-ended"))).toBe(false);
   });
 
+  // The review of #2875's fix: with no workspace file pnpm 9 to 11 hand their own output to the
+  // project's script, and a program it leaves running holds that output after pnpm has ended.
+  it("are set up, and the install ends at its limit, when the project's script leaves a program running", async () => {
+    const { folder } = project();
+    writeFileSync(
+      join(folder, "hooks.mjs"),
+      `${SET_UP_HOOKS}import { spawn } from "node:child_process";
+const left = spawn(process.execPath, ["-e", "setTimeout(() => {}, 40_000)"], { stdio: "inherit" });
+writeFileSync("left-running", String(left.pid));
+left.unref();
+`,
+    );
+    g(folder, "commit", "-qam", "chore: leave a program running");
+    g(folder, "push", "-q", "origin", "main");
+    const workspace = new WorkspaceService(appPathsFor(scratchDir("infinitary-ws-")), {
+      installTimeoutMs: 8_000,
+    });
+    const copy = await workspace.createTaskWorktree("aaaa1111", folder);
+    expect(await workspace.installDependencies(copy.cwd)).toMatchObject({
+      outcome: "offline",
+      hooks: { names: ["pre-commit"] },
+    });
+    // Throws when the program has ended by itself, which the install then waited for.
+    process.kill(Number(readFileSync(join(copy.cwd, "left-running"), "utf8")));
+    expect(commitsSecret(copy.cwd)).toBe(false);
+  });
+
   it("refuse a secret in a computer that runs work's own copies, whose clone starts with no hooks path", async () => {
     const { origin } = project();
     const data = scratchDir("infinitary-second-computer-");
