@@ -479,15 +479,41 @@ it("starts the next task as in a new copy after a quit before any step of a retu
   const stopped: string[] = [];
   for (let first = 0; ; first += LANES) {
     const cuts = Array.from({ length: LANES }, (_, lane) => first + lane);
-    const quits = await Promise.all(cuts.map(quitBeforeStep));
+    const quits = await Promise.all(cuts.map((cut) => quitBeforeStep(cut)));
     stopped.push(...quits.filter((says) => says !== undefined));
     if (quits.includes(undefined)) break;
   }
   expect(stopped).toEqual(RETURN_STEPS);
 }, 240_000);
 
-/** Quits a return before its step `cut`, launches again and checks what is left; answers that step, or undefined past the last. */
-async function quitBeforeStep(cut: number): Promise<string | undefined> {
+/** The same rule where the launch is slow to delete the folder a cut renewal left, whose registration a return forgets. */
+it("leaves no registration of a cut renewal whose folder the next launch is still deleting", async () => {
+  let forgotten = () => {};
+  const returned = new Promise<void>((resolve) => {
+    forgotten = resolve;
+  });
+  let waited = false;
+  const cut = RETURN_STEPS.indexOf("write");
+  const stopped = await quitBeforeStep(cut, (says) => {
+    // The clean comes right after the renewal, which forgets the others last.
+    if (says === "git clean -ffdxq") forgotten();
+    if (says !== "git worktree prune") return;
+    waited = true;
+    return returned;
+  });
+  expect(stopped).toBe("write");
+  expect(waited).toBe(true);
+});
+
+/**
+ * Quits a return before its step `cut`, launches again and checks what is
+ * left; answers that step, or undefined past the last. `relaunched` is called
+ * before each step of that launch, which waits for it.
+ */
+async function quitBeforeStep(
+  cut: number,
+  relaunched: (says: string) => Promise<void> | void = () => {},
+): Promise<string | undefined> {
   const at = await place();
   const { paths, workspace } = service();
   const first = await closing(
@@ -520,8 +546,10 @@ async function quitBeforeStep(cut: number): Promise<string | undefined> {
   vi.doMock("./git", steps.git);
   const next = await import("./workspaceService");
   const rebooted = new next.WorkspaceService(paths);
-  rebooted.sweepPool();
-  await rebooted.poolSettled();
+  await steps.process?.run(relaunched, () => {
+    rebooted.sweepPool();
+    return rebooted.poolSettled();
+  });
   const says = `quit before step ${cut}, ${stopped ?? "none"}`;
   await expectNextStartsAsNew(rebooted, at, says);
   const registrations = join(at.project, ".git", "worktrees");

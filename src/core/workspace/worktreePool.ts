@@ -106,6 +106,12 @@ export class WorktreePool {
   private readonly returnChecks = new KeyedTurns();
   /** The folders of the pool a step is at work on (`alone`). */
   private readonly taken = new Set<string>();
+  /**
+   * The `renewalFolder` of each renewal under way. Not `taken`: a sweep takes
+   * the folder a cut renewal left to retire it, while the return beside it
+   * must still delete that folder's registration.
+   */
+  private readonly renewing = new Set<string>();
   /** Every step under way, for `settled`. */
   private readonly working = new Set<Promise<unknown>>();
 
@@ -285,11 +291,16 @@ export class WorktreePool {
       await refuseMounts(staging);
       const common = await ownCheckout(staging);
       const fresh = renewalFolder(staging, name);
-      await this.alone(fresh, () =>
-        renewRegistration(staging, fresh, project ?? repoOf(common), common, (folder) =>
-          this.taken.has(folder),
-        ),
-      );
+      await this.alone(fresh, async () => {
+        this.renewing.add(fresh);
+        try {
+          await renewRegistration(staging, fresh, project ?? repoOf(common), common, (folder) =>
+            this.renewing.has(folder),
+          );
+        } finally {
+          this.renewing.delete(fresh);
+        }
+      });
       // Before the reset, while there is no index: tracked files go too, so
       // the reset writes each as a new copy has it, with no line ending,
       // filter or file outside a sparse checkout left from the last task.
