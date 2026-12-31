@@ -8,11 +8,12 @@ import type { PlacementRequirements } from "@shared/placement";
 import { type PlanEvent, planEventSchema } from "@shared/planEvent";
 import type { PlanChange } from "@shared/planParts";
 import type { RequiredActionRevisionInput } from "@shared/requiredActions";
-import { type ReviewWindow, reviewWindowOf } from "@shared/reviewWindow";
+import { type ReviewWindow, reviewWindowMoments, reviewWindowOf } from "@shared/reviewWindow";
 import { CLASSIFIABLE_KINDS, type WorkShapeAsk } from "@shared/routingPolicy";
 import type { TaskPolicyEdits } from "@shared/taskPolicies";
 import { CAPTAIN_GIVES, type CaptainGives } from "@shared/tasks";
 import { SHORT_TITLE_MAX, SHORT_TITLE_WORDS } from "@shared/taskTitle";
+import type { TasksRead } from "@shared/workTools";
 import { type Static, type TSchema, Type } from "typebox";
 import { z } from "zod";
 import { seatTool } from "../axi/appToolWords";
@@ -51,6 +52,7 @@ import {
   placementAsk,
   RESULT_SCHEMA_PARAM,
 } from "./crewTools";
+import { fieldVersions } from "./fieldVersions";
 import { carriedWords, handOverTitle, type NamedWords } from "./handOver";
 import {
   LIST_NOTE,
@@ -1412,6 +1414,13 @@ export const TIMELINE_PAGING_RESTART =
 export const LIST_PAGING_RESTART =
   "This list's earlier read is no longer retained. Read it again from its first page, without next.";
 
+/**
+ * Lists one conversation keeps to continue, the ones read last. Each holds
+ * the id of every task it matched, thousands on a long record, and the home
+ * keeps them for its crew on every computer.
+ */
+export const KEPT_LISTS = 16;
+
 /** The window `since` and `until` name, refused where they do not read a task list. */
 function windowParams(params: {
   since?: string;
@@ -1435,6 +1444,14 @@ function windowParams(params: {
   );
 }
 
+/** A list's one cut, as its first page's read took it, and the filters it was taken under. */
+type ListCut = {
+  id: string;
+  filters: Omit<TaskQueryInput, "ids">;
+  order: string[];
+  size: number;
+};
+
 function tasksQueryRun(
   onQueryTasks: NonNullable<CrewmateToolDelegate["onQueryTasks"]>,
   onReadCard: CrewmateToolDelegate["onReadCard"],
@@ -1450,10 +1467,13 @@ function tasksQueryRun(
   // show one twice. A `next` whose cut is no longer kept is refused, never
   // read from the live order. One cut is kept per query, with the filters
   // it was taken under, so `next` alone continues it.
-  const cuts = new Map<
-    string,
-    { id: string; filters: Omit<TaskQueryInput, "ids">; order: string[]; size: number }
-  >();
+  const cuts = new Map<string, ListCut>();
+  const keepCut = (query: string, cut: ListCut) => {
+    cuts.delete(query);
+    cuts.set(query, cut);
+    for (const old of [...cuts.keys()].slice(0, -KEPT_LISTS)) cuts.delete(old);
+  };
+  const fieldPage = fieldVersions();
   const entryReads = taskEntryReads();
   const batches = batchReads();
   // A cut entry, on the first page or an older one, names the character offset that reads it
@@ -1546,8 +1566,9 @@ function tasksQueryRun(
         // Capture the cut before any await: a concurrent read may replace
         // the query's kept cut, and this page reads only the one it names.
         const at = listCursor(params.next);
-        const cut = at && [...cuts.values()].find((kept) => kept.id === at.cut);
-        if (!at || !cut) return { text: LIST_PAGING_RESTART };
+        const [kept, cut] = [...cuts].find(([, one]) => one.id === at?.cut) ?? [];
+        if (!at || !cut || kept === undefined) return { text: LIST_PAGING_RESTART };
+        keepCut(kept, cut);
         const ids = cut.order.slice(at.skip, at.skip + (params.limit ?? cut.size));
         const page =
           ids.length > 0
@@ -1601,7 +1622,7 @@ function tasksQueryRun(
           order: first.order ?? first.rows.map((row) => row.task_id),
           size: Math.max(1, first.rows.length),
         };
-        cuts.set(query, cut);
+        keepCut(query, cut);
         return {
           text: await windowListPage(cut, 0, first.rows.length, first.rows, window, first.summary),
         };
@@ -1621,7 +1642,7 @@ function tasksQueryRun(
           first.rows,
           params.limit ?? TASK_QUERY_DEFAULT_LIMIT,
         );
-        if (MORE_PAGES.test(text)) cuts.set(query, cut);
+        if (MORE_PAGES.test(text)) keepCut(query, cut);
         else cuts.delete(query);
         return { text };
       }
@@ -1637,7 +1658,7 @@ function tasksQueryRun(
         order: first.order,
         size: Math.max(1, first.rows.length),
       };
-      cuts.set(query, cut);
+      keepCut(query, cut);
       return { text: `${text}\n${morePagesLine(listNext(cut.id, after))}` };
     }
     const continuing = params.field === "timeline" && (params.offset ?? 1) > 1;
@@ -1682,12 +1703,11 @@ function tasksQueryRun(
           ? await inTurns(entryReads.first(row, params.field, params.limit))
           : undefined;
       if (newest) return entryPage(newest);
-      const text = await inTurns(tasksFieldPageParts(row, params.field, params.offset ?? 1));
-      if (params.field === "timeline" && params.key) {
-        const page = parseTasksFieldPage(text);
-        timelines.clear();
-        if (page?.nextOffset) timelines.set(row.task_id, row);
-      }
+      const { field, offset = 1 } = params;
+      if (field !== "timeline") return { text: await fieldPage(row, field, offset) };
+      const text = await inTurns(tasksFieldPageParts(row, field, offset));
+      timelines.clear();
+      if (parseTasksFieldPage(text)?.nextOffset) timelines.set(row.task_id, row);
       return { text };
     }
     return {
@@ -1714,9 +1734,31 @@ const tasksQueryTool = (overview: OverviewForm) =>
       // A list's More line names `next` with its value, so it needs no description.
       next: Type.Optional(Type.String()),
     }),
-    bind: ({ onQueryTasks, onReadCard }) =>
-      onQueryTasks && tasksQueryRun(onQueryTasks, onReadCard, overview),
+    bind: ({ onQueryTasks, onReadCard, onReadTasks }) => {
+      if (!onQueryTasks) return undefined;
+      const run = tasksQueryRun(onQueryTasks, onReadCard, overview);
+      if (!onReadTasks) return run;
+      return async (params, signal) => {
+        const { card, ...read } = params;
+        const words =
+          card === undefined
+            ? await callWithSignal(onReadTasks, [reviewWindowMoments(read, Date.now())], signal)
+            : undefined;
+        return words === undefined ? run(params, signal) : { text: words };
+      };
+    },
   });
+
+/**
+ * One conversation's `tasks` reads answered in their words, so a crewmate on
+ * any computer is sent only those, with its later pages kept here.
+ */
+export function tasksReadWords(
+  query: NonNullable<CrewmateToolDelegate["onQueryTasks"]>,
+): NonNullable<CrewmateToolDelegate["onReadTasks"]> {
+  const run = tasksQueryRun(query, undefined, "full");
+  return async (read, signal) => (await run(read, signal)).text;
+}
 
 /**
  * The `tasks` query, one entry of the crewmate tool spec: every crewmate
