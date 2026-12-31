@@ -184,7 +184,9 @@ describe("a tasks read on a computer that runs work", () => {
     expect(new Set(now.asked)).toEqual(new Set(["inf:work:read-tasks"]));
     expect(new Set(older.asked)).toEqual(new Set(["inf:work:tasks"]));
     // The measured waste: whole rows, and every matching id, crossed for a page of words.
-    expect(now.answered.every((answer) => typeof answer === "string")).toBe(true);
+    expect(new Set(now.answered.flatMap((answer) => Object.keys(answer as object)))).toEqual(
+      new Set(["text"]),
+    );
     expect(JSON.stringify(now.answered).length).toBeLessThan(
       JSON.stringify(older.answered).length / 2,
     );

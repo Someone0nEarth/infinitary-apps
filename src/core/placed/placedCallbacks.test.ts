@@ -522,10 +522,10 @@ describe("a task that runs on a computer that runs work", () => {
     )
       .trim()
       .split("\n")
-      .map((line) => JSON.parse(line) as { channel: string; answer?: string });
+      .map((line) => JSON.parse(line) as { channel: string; answer?: { text: string } });
     const replies = calls
       .filter((call) => call.channel === "inf:work:read-tasks")
-      .map((call) => call.answer ?? "");
+      .map((call) => call.answer?.text ?? "");
     // The home keeps and sends the words each read shows, never the whole rows (INF-24861).
     expect(replies).toHaveLength(2);
     expect(replies[0]).toContain(target.key);

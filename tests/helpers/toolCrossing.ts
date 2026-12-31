@@ -20,6 +20,7 @@ export const EVERY_CHANGE = [
   "task-markers",
   "check-list-card",
   "read-many-runs",
+  "review-window-reads",
   "read-tasks",
 ];
 
