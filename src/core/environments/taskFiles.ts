@@ -140,14 +140,16 @@ export class TaskFiles {
           throw new UnsupportedWork(
             `${path}, named to move with it, is not inside its working copy`,
           );
-      const said = await scriptInside(start, IGNORED, [insidePath(cwd), ...named]).catch((caught: unknown) => {
-        if (caught instanceof ScriptFailed && caught.code === NOT_THERE)
-          // i18n-exempt: why a move stopped, quoted in its own words as every other cause is
-          throw new UnsupportedWork(
-            `${caught.message}, named to move with it, is not in its working copy`,
-          );
-        throw caught;
-      });
+      const said = await scriptInside(start, IGNORED, [insidePath(cwd), ...named]).catch(
+        (caught: unknown) => {
+          if (caught instanceof ScriptFailed && caught.code === NOT_THERE)
+            // i18n-exempt: why a move stopped, quoted in its own words as every other cause is
+            throw new UnsupportedWork(
+              `${caught.message}, named to move with it, is not in its working copy`,
+            );
+          throw caught;
+        },
+      );
       const words = said.split("\0");
       const plain: string[] = [];
       const runs: string[] = [];
