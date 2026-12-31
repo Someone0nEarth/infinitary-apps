@@ -14,12 +14,28 @@ import { GIT_HOOK_EVENTS } from "./gitHookEvents";
  * so a copy is also held against the hooks the project's own folder runs.
  */
 
+/**
+ * A task's own clone is read by its own settings, as its crewmate's git reads
+ * it, never by the ones the app keeps for it (`cloneSettings.ts`): a project's
+ * script sets the hooks up there. Neither read starts a program they name.
+ */
+const AS_CREWMATE = { cloneOwnSettings: true } as const;
+
 /** Where Git looks for hooks in `dir`, the top of a checkout. */
 async function hooksFolder(dir: string): Promise<{ path: string; named?: string; own: boolean }> {
-  const common = await git(dir, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+  const common = await git(
+    dir,
+    ["rev-parse", "--path-format=absolute", "--git-common-dir"],
+    AS_CREWMATE,
+  );
   // One scope and one value a time, the one Git obeys last. The app's own git turns hooks off on
   // its command line (`gitHooksOff.ts`), which a crewmate's git never sees.
-  const words = await configValues(dir, ["--show-scope", "--type=path"], "core.hooksPath");
+  const words = await configValues(
+    dir,
+    ["--show-scope", "--type=path"],
+    "core.hooksPath",
+    AS_CREWMATE,
+  );
   let set: { scope: string; named: string } | undefined;
   for (let at = 0; at + 1 < words.length; at += 2) {
     const [scope = "", named = ""] = words.slice(at, at + 2);
