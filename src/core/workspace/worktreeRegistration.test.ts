@@ -189,7 +189,7 @@ ${PER_COPY} && git config --worktree core.hooksPath "$own/task-hooks"`,
     leave: () =>
       "git update-ref refs/worktree/mark HEAD; git update-ref refs/bisect/bad HEAD; git update-ref refs/rewritten/one HEAD",
     shows: {
-      by: "git for-each-ref --format='%(refname)' refs/worktree refs/bisect refs/rewritten | wc -l | tr -d ' '",
+      by: "git for-each-ref --format='%(refname)' refs/worktree/mark refs/bisect refs/rewritten | wc -l | tr -d ' '",
       as: () => "3",
     },
   },
@@ -256,7 +256,8 @@ async function gitState(cwd: string, project: string): Promise<Record<string, st
     // Git writes these as it goes; `commitsNamed` reads which commits they name.
     registration: files(own, /^(logs|ORIG_HEAD|COMMIT_EDITMSG|FETCH_HEAD)/)
       .sort()
-      .join("\n"),
+      .join("\n")
+      .replaceAll(task, "<task>"),
     settings: await said(
       `git config --show-scope --list | grep -v -e '^local.branch\\.' -e '^local.includeif' | sort`,
     ),
