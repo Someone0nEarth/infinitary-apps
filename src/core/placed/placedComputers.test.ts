@@ -698,9 +698,9 @@ describe("a closed task's files on a computer that runs work", () => {
     mkdirSync(work);
     writeFileSync(join(work, "plan.txt"), "typed by hand\n");
 
-    expect(await home.placed.retireMoved(at.deviceId, "t-swapped", 1_797_600_000_000)).toBe(
-      { stands: true },
-    );
+    expect(await home.placed.retireMoved(at.deviceId, "t-swapped", 1_797_600_000_000)).toBe({
+      stands: true,
+    });
 
     expect(readFileSync(join(work, "plan.txt"), "utf8")).toBe("typed by hand\n");
   });
