@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { freshDatabase } from "../../../tests/helpers/database";
+import { pickFrom, seededRandom } from "../../../tests/helpers/seededRandom";
 import { crossing, EVERY_CHANGE } from "../../../tests/helpers/toolCrossing";
 import { listCursor } from "../pi/taskEntryPages";
 import { KEPT_LISTS, LIST_PAGING_RESTART, TASKS_QUERY_TOOL, tasksReadWords } from "../pi/taskTools";
@@ -72,18 +73,6 @@ const words = (text: string) =>
     (_, next: string) => `read with next at ${listCursor(next)?.skip}`,
   );
 
-/** A small seeded generator (mulberry32), so every run tries the same cases. */
-function seededRandom(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 describe("a tasks read on a computer that runs work", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"], now: NOW });
@@ -125,12 +114,11 @@ describe("a tasks read on a computer that runs work", () => {
     };
 
     const random = seededRandom(24861);
-    const pick = <T>(from: readonly T[]) => from[Math.floor(random() * from.length)] as T;
     let notes = 0;
     const change = () => {
       if (random() < 0.5) return;
       notes += 1;
-      tasks.note(pick(["t7", "t9", "t30"]), `Later result ${notes}.`, { news: true });
+      tasks.note(pickFrom(random, ["t7", "t9", "t30"]), `Later result ${notes}.`, { news: true });
     };
     const named: Record<string, unknown>[] = [
       {},
@@ -164,7 +152,7 @@ describe("a tasks read on a computer that runs work", () => {
     for (let round = 0; round < 150; round += 1) {
       const params: Record<string, unknown> = {};
       const may = (name: string, odds: number, from: readonly unknown[]) => {
-        if (random() < odds) params[name] = pick(from);
+        if (random() < odds) params[name] = pickFrom(random, from);
       };
       may("project", 0.2, ["MTR", "Meter", "OTH"]);
       may("status", 0.4, ["open", "active", "done", "dropped", "live", "closed"]);

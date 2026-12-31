@@ -52,7 +52,7 @@ import {
   placementAsk,
   RESULT_SCHEMA_PARAM,
 } from "./crewTools";
-import { fieldVersions } from "./fieldVersions";
+import { fieldPagingLost, fieldVersions } from "./fieldVersions";
 import { carriedWords, handOverTitle, type NamedWords } from "./handOver";
 import {
   LIST_NOTE,
@@ -1409,8 +1409,7 @@ const BATCHES_PARAMETER = Type.Optional(
   }),
 );
 
-export const TIMELINE_PAGING_RESTART =
-  "This timeline read is no longer retained. Read field timeline from offset 1.";
+export const TIMELINE_PAGING_RESTART = fieldPagingLost("timeline");
 export const LIST_PAGING_RESTART =
   "This list's earlier read is no longer retained. Read it again from its first page, without next.";
 
@@ -1473,15 +1472,17 @@ function tasksQueryRun(
     cuts.set(query, cut);
     for (const old of [...cuts.keys()].slice(0, -KEPT_LISTS)) cuts.delete(old);
   };
-  const fieldPage = fieldVersions();
+  const fields = fieldVersions();
   const entryReads = taskEntryReads();
   const batches = batchReads();
   // A cut entry, on the first page or an older one, names the character offset that reads it
   // whole, and a later timeline offset reads only the copy kept here.
-  const entryPage = (read: EntryRead | { text: string }) => {
-    if ("cut" in read && read.cut && read.field === "timeline") {
-      timelines.clear();
-      timelines.set(read.row.task_id, read.row);
+  const entryPage = async (read: EntryRead | { text: string }) => {
+    if ("cut" in read && read.cut) {
+      if (read.field === "timeline") {
+        timelines.clear();
+        timelines.set(read.row.task_id, read.row);
+      } else await fields.name(read.row, read.field);
     }
     return { text: read.text };
   };
@@ -1704,7 +1705,7 @@ function tasksQueryRun(
           : undefined;
       if (newest) return entryPage(newest);
       const { field, offset = 1 } = params;
-      if (field !== "timeline") return { text: await fieldPage(row, field, offset) };
+      if (field !== "timeline") return { text: await fields.page(row, field, offset) };
       const text = await inTurns(tasksFieldPageParts(row, field, offset));
       timelines.clear();
       if (parseTasksFieldPage(text)?.nextOffset) timelines.set(row.task_id, row);
@@ -1716,24 +1717,37 @@ function tasksQueryRun(
   };
 }
 
+const TASKS_READ_PARAMETERS = Type.Object({
+  ...TASKS_QUERY_PARAMETERS,
+  projects: PROJECTS_PARAMETER,
+  batches: BATCHES_PARAMETER,
+  skip: Type.Optional(
+    Type.Integer({
+      minimum: 0,
+      description: "Skip this many task-list rows.",
+    }),
+  ),
+  // A list's More line names `next` with its value, so it needs no description.
+  next: Type.Optional(Type.String()),
+});
+
+type None<T extends never> = T;
+
+/**
+ * Fails the build, naming the parameter, for one the home would never hear
+ * from another computer: `tasksReadSchema` would drop it and the read answer
+ * as if it were not given. `card` crosses in a request of its own.
+ */
+export type TasksReadCoverage = None<
+  Exclude<keyof Static<typeof TASKS_READ_PARAMETERS>, keyof TasksRead | "card">
+>;
+
 const tasksQueryTool = (overview: OverviewForm) =>
   crewmateTool({
     name: TASKS_QUERY_TOOL_NAME,
     label: "Tasks",
     description: TASKS_QUERY_TOOL_DESCRIPTION,
-    parameters: Type.Object({
-      ...TASKS_QUERY_PARAMETERS,
-      projects: PROJECTS_PARAMETER,
-      batches: BATCHES_PARAMETER,
-      skip: Type.Optional(
-        Type.Integer({
-          minimum: 0,
-          description: "Skip this many task-list rows.",
-        }),
-      ),
-      // A list's More line names `next` with its value, so it needs no description.
-      next: Type.Optional(Type.String()),
-    }),
+    parameters: TASKS_READ_PARAMETERS,
     bind: ({ onQueryTasks, onReadCard, onReadTasks }) => {
       if (!onQueryTasks) return undefined;
       const run = tasksQueryRun(onQueryTasks, onReadCard, overview);

@@ -9,5 +9,7 @@ The home keeps what later pages continue, for as long as it holds the conversati
 A page whose kept read is gone, as after the home restarts, says to read again from the first page.
 A later page of any other field is read from the record as it stands,
 and says the field changed when the text before it is no longer what the earlier pages gave,
+or that the earlier read is no longer retained when the home gave no earlier page,
 so pages of two versions are never joined.
+A new parameter of the tool takes its place in `tasksReadSchema` (`src/shared/workTools.ts`); the build fails without it (`TasksReadCoverage`, `src/core/pi/taskTools.ts`).
 `since` and `until` cross as moments, since a number of days and a date alone name the asking computer's clock and time zone (`reviewWindowMoments`, `src/shared/reviewWindow.ts`).
