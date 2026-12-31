@@ -1,6 +1,7 @@
-import { type Card, type MergeEffect, mergeEffectOf } from "@shared/cards";
+import { type Card, type CardAction, type MergeEffect, mergeEffectOf } from "@shared/cards";
 import { readyPresentation } from "@shared/changePresentation";
 import { type SaidPart, saidPart } from "@shared/i18n/said";
+import { mergeActionsOf } from "@shared/mergeHeld";
 import { isForkReview, type MergeReview } from "@shared/mergeReview";
 import { currentChange } from "../storage/changeProjection";
 import type { MergeReceipt } from "../storage/decisionStore";
@@ -26,6 +27,28 @@ export function mergeOf(
     if (merge) return merge;
   }
   return undefined;
+}
+
+/**
+ * `card` with what the card it replaces asked first. The merge gate reads the
+ * ask from the open card, so one left off a revision is gone by the next.
+ */
+export function keepingAsksFirst<T extends { actions: CardAction[] }>(
+  card: T,
+  replaced: Card | undefined,
+): T {
+  if (!replaced) return card;
+  const before = mergeActionsOf(replaced).map(mergeEffectOf);
+  return {
+    ...card,
+    actions: card.actions.map((action) => {
+      const merge = mergeEffectOf(action);
+      const asksFirst = before.find((effect) => effect?.review === merge?.review)?.asksFirst;
+      return merge && !merge.asksFirst && asksFirst
+        ? { ...action, effect: { ...merge, asksFirst } }
+        : action;
+    }),
+  };
 }
 
 /**

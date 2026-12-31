@@ -1062,27 +1062,35 @@ describe("a newer version shown over a merge card whose Merge the app holds (#38
     const card = () => at.cards().find((entry) => entry.title === "The meter reads true");
     const approval = () => at.tasks.get(at.taskId)?.delivery?.mergeAuthorization;
     expect(merges(card())).toHaveLength(1);
-    const push = async () => {
+    const push = async (head = PUSHED) => {
       at.setChecks("pending");
-      seedDelivery(at.tasks, at.taskId, { headSha: PUSHED, prNumber: 7, ci: "pending" });
+      seedDelivery(at.tasks, at.taskId, { headSha: head, prNumber: 7, ci: "pending" });
       await tick();
     };
-    /** The crewmate's first merge card for the pushed version. */
-    const showPushed = async () => {
+    /** The pushed version's story, published and its checks green. */
+    const publishPushed = (revision = 2, head = PUSHED) => {
       at.setChecks("green");
-      at.tasks.delivery.selectOwnChange(at.taskId, { number: 7, headSha: PUSHED });
-      at.publish(2, PUSHED);
+      at.tasks.delivery.selectOwnChange(at.taskId, { number: 7, headSha: head });
+      at.publish(revision, head);
       seedDelivery(at.tasks, at.taskId, { ci: "green" });
+    };
+    /** The crewmate's first merge card for that version. */
+    const showPushed = async (
+      revision = 2,
+      head = PUSHED,
+      words: { reply?: string; interim?: boolean } = {},
+    ) => {
+      publishPushed(revision, head);
       await at.call(
-        { id: "merge-meter" },
+        { id: "merge-meter", ...words },
         {
           did: ["Published the story on #7 and read it back."],
-          ready: { revision: 2, title: "The meter reads true", head: PUSHED },
+          ready: { revision, title: "The meter reads true", head },
         },
       );
       await tick();
     };
-    return { at, card, approval, push, showPushed };
+    return { at, card, approval, push, publishPushed, showPushed };
   }
 
   it("is taken by the app the first time its card goes up", async () => {
@@ -1113,6 +1121,50 @@ describe("a newer version shown over a merge card whose Merge the app holds (#38
     await showPushed();
     expect(merges(card())).toHaveLength(1);
     expect(card()?.body).not.toContain(MERGE_HELD_MARK);
+    expect(approval()).toBeUndefined();
+  });
+
+  it("keeps the button when the app redraws the card from a published story", async () => {
+    const { at, card, approval, push, publishPushed } = await shownAtHead({ mergesOwn: true });
+    at.crewmate.finishPrompt();
+    await tick();
+    await push();
+    publishPushed();
+    await tick();
+    await tick();
+    // The push woke the crewmate; its turn's end brings the redrawn card to the stage.
+    at.crewmate.finishPrompt();
+    await tick();
+    expect(card()?.body).not.toContain(MERGE_HELD_MARK);
+    expect(merges(card())).toHaveLength(1);
+    expect(approval()).toBeUndefined();
+  });
+
+  it("waits while the captain's message under the card has no answer yet", async () => {
+    const { at, card, approval, push, showPushed } = await shownAtHead({ mergesOwn: true });
+    const id = card()?.id ?? "";
+    at.supervisor.cardActions.replyToCard(id, "Does it read true at night?");
+    await tick();
+    await push();
+    await showPushed(2, PUSHED, { reply: "Checking the night reading.", interim: true });
+    // The card as written; the stage keeps what the captain replied under.
+    const written = at.supervisor.cards.get(id);
+    expect(written?.body).not.toContain(MERGE_HELD_MARK);
+    expect(merges(written)).toHaveLength(1);
+    expect(approval()).toBeUndefined();
+  });
+
+  it("still waits a version later when the replaced card asked the captain to decide", async () => {
+    const { card, approval, push, showPushed } = await shownAtHead({
+      mergesOwn: true,
+      asksFirst: "the meter's unit changes",
+    });
+    await push();
+    await showPushed();
+    const LATER = "c41e0b7d92a35f6480d1b2e9a7c3f5108d6e4a2b";
+    await push(LATER);
+    await showPushed(3, LATER);
+    expect(merges(card())).toHaveLength(1);
     expect(approval()).toBeUndefined();
   });
 

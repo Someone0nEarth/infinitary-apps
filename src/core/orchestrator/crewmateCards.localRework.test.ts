@@ -425,8 +425,12 @@ describe("a local-only merge card under a rework reply (#483)", () => {
 describe("a newer local version shown over a merge card whose Merge the app holds (#3895)", () => {
   const LEFT = `ask:d:${TEST_DIRECTION.id}`;
 
-  /** A card at A that a direction left to the captain, held by a commit B, then shown at B. */
-  async function shownAtB(later: string) {
+  /**
+   * A card at A that a direction left to the captain, held by a commit B, then
+   * brought to B by its crewmate's call or, with `redraw`, by the saved story
+   * alone.
+   */
+  async function shownAtB(later: string, { redraw = false } = {}) {
     let asks = 0;
     const decide = vi.fn<EventScreenModels["decide"]>(async (_caller, _state, questions) => {
       const readings = readingsNone(questions);
@@ -455,7 +459,9 @@ describe("a newer local version shown over a merge card whose Merge the app hold
     await at.settled();
     expect(merges(at.onStage())).toEqual([]);
     at.save(2, B);
-    await at.show(2, B);
+    if (redraw) await at.settled();
+    else await at.show(2, B);
+    // The push woke the crewmate; its turn's end brings the new card to the stage.
     await endTurn(at.crewmate, at.taskId);
     await at.settled();
     const merged = () =>
@@ -470,6 +476,16 @@ describe("a newer local version shown over a merge card whose Merge the app hold
     expect(merges(at.onStage())).toEqual([]);
     await vi.waitFor(() => expect(at.h.tasks.get(at.taskId)?.status).toBe("done"));
     expect(at.merged()).toBe(true);
+    await removeOnceGitEnds(at.project.dir);
+  });
+
+  it("keeps the button when the app redraws the card from the saved story", async () => {
+    const at = await shownAtB("none", { redraw: true });
+    await vi.waitFor(() =>
+      expect(text(at.onStage()?.body)).toContain("The meter reads true at night too."),
+    );
+    expect(merges(at.onStage())).toHaveLength(1);
+    expect(at.merged()).toBe(false);
     await removeOnceGitEnds(at.project.dir);
   });
 
