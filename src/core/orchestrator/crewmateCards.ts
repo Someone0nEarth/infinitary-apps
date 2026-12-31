@@ -1086,6 +1086,7 @@ export class CrewmateCards {
       // The model rides beside the meta line as its own chip (the
       // captain's 1C, 2026-09-28), and where the task runs as its own
       // words, never inside it.
+      const cardId = input.id ? crewmateCardId(task.id, input.id) : undefined;
       const appMerges =
         !!declaredMerge &&
         this.merges.appMergesFromCard(
@@ -1093,6 +1094,7 @@ export class CrewmateCards {
           declaredMerge,
           // A start-set task merges on its setting, never on a grant of the answer's.
           decision?.choice.startsWith("merge:") && !decision.start ? decision.row : undefined,
+          cardId,
         );
       // An unsure answer tells the captain nothing they can act on, so the
       // card says nothing about it; Activity still records it.
@@ -1112,7 +1114,6 @@ export class CrewmateCards {
             body: `${card.body}${saidMark(reason.words, "p", `class="inf-muted" style="margin-top: var(--space-4)"${directionRevisionMark(reason.revision)}`)}`,
           }
         : card;
-      const cardId = input.id ? crewmateCardId(task.id, input.id) : undefined;
       const id = this.host.cards.emitCrewmateCard(
         task.id,
         withReviewAdvice(

@@ -48,8 +48,14 @@ export class CrewmateCardMerges {
    * merge gate lets the app through - autonomy on, no hold on the task, and
    * no asks-first declaration on the card. A review the app cannot keep -
    * one that merges past the branch rules - stays the captain's click.
+   * `replaces` names the open card this one is about to be written over.
    */
-  appMergesFromCard(taskId: string, merge: MergeEffect, decision?: number | null): boolean {
+  appMergesFromCard(
+    taskId: string,
+    merge: MergeEffect,
+    decision?: number | null,
+    replaces?: string,
+  ): boolean {
     const record = this.options.tasks.get(taskId);
     if (!record) return false;
     const target = merge.review
@@ -61,6 +67,7 @@ export class CrewmateCardMerges {
       this.host.settling.settle.mergeRefusal(record, mode, "app", merge.asksFirst, {
         review: merge.review,
         decision,
+        replaces,
       }) === undefined
     );
   }
