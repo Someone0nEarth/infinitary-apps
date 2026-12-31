@@ -390,7 +390,10 @@ export class WorkspaceService {
     // Whatever reads this input would hold the install to its limit on an open pipe (`scriptShell`).
     child.stdin?.end();
     if (child.pid !== undefined) child.once("exit", processRoots.addOwnWork(child.pid));
-    return (await install).stdout;
+    const { stdout } = await install;
+    // pnpm 10 and 11 can end with exit code 0 when the limit stops them (`installError` reads `killed`).
+    if (child.killed) throw Object.assign(new Error(), { killed: true });
+    return stdout;
   }
 
   /**

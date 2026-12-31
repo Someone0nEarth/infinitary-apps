@@ -211,6 +211,29 @@ describe("a project's Git hooks in the working copies the app prepares (#2875)",
     expect(commitsSecret(copy.cwd)).toBe(false);
   });
 
+  // #2875's fix, point 4: pnpm 11 ends with exit code 0 when the install's limit stops it here.
+  it("are named missing, and the install failed, when the project's script outlasts the install's limit", async () => {
+    const { folder } = project();
+    writeFileSync(
+      join(folder, "hooks.mjs"),
+      'import { writeFileSync } from "node:fs";\nwriteFileSync("script-began", "");\nsetTimeout(() => {}, 40_000);\n',
+    );
+    writeFileSync(join(folder, "pnpm-workspace.yaml"), 'packages:\n  - "."\n');
+    g(folder, "add", "-A");
+    g(folder, "commit", "-qm", "chore: hang");
+    g(folder, "push", "-q", "origin", "main");
+    const workspace = new WorkspaceService(appPathsFor(scratchDir("infinitary-ws-")), {
+      installTimeoutMs: 8_000,
+    });
+    const copy = await workspace.createTaskWorktree("aaaa1111", folder);
+    expect(await workspace.installDependencies(copy.cwd)).toMatchObject({
+      outcome: "failed",
+      error: "timed out",
+      hooks: { names: [], missing: ".hooks" },
+    });
+    expect(existsSync(join(copy.cwd, "script-began"))).toBe(true);
+  });
+
   it("refuse a secret in a computer that runs work's own copies, whose clone starts with no hooks path", async () => {
     const { origin } = project();
     const data = scratchDir("infinitary-second-computer-");
