@@ -33,6 +33,7 @@ import { HELD_REQUEST } from "../../../src/renderer/src/plugins/frames/frameCapt
 import { cardCapture, type CaptureOrder, isChromium } from "./cardCapture";
 import { CardDirections } from "./cardDirections";
 import { pageScheme } from "./pageScheme";
+import { personPress } from "./personPress";
 import { phoneReads } from "./phoneReads";
 import { phonePressRule } from "./pressRule";
 import { sha256Hex, sha256Pin } from "./sha256";
@@ -231,19 +232,6 @@ function grownTo(bottom: number): Promise<void> {
     watch.observe(body);
   });
 }
-/**
- * Whether the captain's own press in the body stands, as a picture's viewer asks. WebKit counts each call from native
- * code as an activation and drops the page's as the call ends, the captain's own with it, so a press made while one ran,
- * such as the watchdog's ping, stands on what native code heard.
- */
-function readPress(heard: (pressed: boolean) => void): void {
-  if (!document.hasFocus()) { heard(false); return; }
-  if (navigator.userActivation.isActive) { heard(true); return; }
-  const asked = documentID;
-  void native({ type: "press", take: false }).then((pressed) => { if (documentID === asked) heard(pressed === true); }, () => heard(false));
-}
-/** Only on the captain's own press does a link, draft or key leave the body. */
-const onPress = (act: () => void) => readPress((pressed) => { if (pressed) act(); });
 let next = 0;
 const collections = new Map<number, { resolve: (answers: FrameAnswers) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> }>();
 const send = (message: object) => frame?.contentWindow?.postMessage({ fm: 2, ...message }, "*");
@@ -352,13 +340,22 @@ function passOnPress(message: FrameMessage, held: Promise<boolean>) {
       if (heldAnswers !== message) return;
       heldAnswers = undefined;
     }
-    heed(message);
+    heed(message, true);
   });
 }
 
-/** What one message of the body's bridge does, once nothing holds it. */
-function heed(message: FrameMessage) {
+/**
+ * What one message of the body's bridge does, once nothing holds it. A message `held` for its press was let go by one,
+ * which that hold may have spent, so its press is not asked for again.
+ */
+function heed(message: FrameMessage, held = false) {
   if (!frame) return;
+  const readPress = (heard: (pressed: boolean) => void) => {
+    const asked = documentID;
+    void (held ? Promise.resolve(document.hasFocus()) : personPress(native)).then((pressed) => { if (documentID === asked) heard(pressed); });
+  };
+  /** Only on the captain's own press does a link, draft or key leave the body. */
+  const onPress = (act: () => void) => readPress((pressed) => { if (pressed) act(); });
   switch (message.type) {
     case "answers": {
       if (message.steps !== undefined && message.steps > message.of) return;

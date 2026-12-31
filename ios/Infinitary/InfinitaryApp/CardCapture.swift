@@ -255,7 +255,7 @@ import SwiftUI
     }
 }
 
-/// The person's own presses in one card body, as native code hears them, so no page can make one.
+/// The person's own presses in one card body or panel page, as native code hears them, so no page can make one.
 @MainActor final class CardPress {
     /// How long a press answers for what the body sends after it, as a browser's own user activation does.
     private static let stands = Duration.seconds(5)
@@ -346,9 +346,9 @@ import SwiftUI
     @ObservationIgnored var onCall = false { didSet { stayAwake() } }
 }
 
-/// Tells the app of a press in a card's body that no finger's lift on the view shows: a key, words that come with no key
-/// as dictation's and a menu's Paste do, an option picked from the system's list, or VoiceOver's or a keyboard's click. It
-/// runs in a world of its own, which the body's code can neither see nor call.
+/// Tells the app of a press in a card's body or a panel's page that no finger's lift on the view shows: a key, words that
+/// come with no key as dictation's and a menu's Paste do, an option picked from the system's list, or VoiceOver's or a
+/// keyboard's click. It runs in a world of its own, which the page's code can neither see nor call.
 @MainActor enum CardPresses {
     static let world = WKContentWorld.world(name: "card-presses")
     static let handler = "cardPresses"

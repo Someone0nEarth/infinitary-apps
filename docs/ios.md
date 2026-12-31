@@ -907,13 +907,13 @@ WebKit runs each native call to the page, a ping included, as a press of its own
 So a press made while a call ran,
 whose link would otherwise open nothing,
 stands on what native code heard instead:
-every card body tells the app of its presses (`CardPress`),
-and the page asks it once its own activation is gone (`readPress` in `ios/Infinitary/CardRuntime/cardHost.ts`).
+every card body and panel page tells the app of its presses (`CardPress`),
+and the page asks it once its own activation is gone (`personPress` in `ios/Infinitary/CardRuntime/personPress.ts`, which both pages read a press through).
 A native collection timeout also releases a waiting footer or reply when the web process cannot run its own timer.
 A finger held on the body from 0.12 s up acts as a tap there does (INF-1337).
 WebKit hands a touch held that long to its press handling, which can send the page no click, more often on a busy card, so a picture opened no viewer and a choice stayed unpicked.
 The shared bridge clicks what the finger went down on once its touch ends there, and drops the click WebKit may still send, so each press acts once (`FRAME_PRESS_SCRIPT` in `src/shared/plugins/framePressScript.ts`).
-A picture is the exception: the host opens one only inside the press's user activation, and WebKit gives a release none once the press is held about a second.
+A picture is the exception: the bridge opens one only inside the press's user activation, and WebKit gives a release none once the press is held about a second.
 There the bridge leaves the press to WebKit, which clicks the picture itself with an activation of its own, because both hosts' frames keep a picture the bridge opens from being dragged, having its words selected or showing the system's menu (`phonePressRule` in `ios/Infinitary/CardRuntime/pressRule.ts`).
 In Point at, a press on a part picks it on its own release however briefly it is held (INF-6222).
 On a busy phone the app can hand WebKit a quick tap's release late, and WebKit, timing the touch from when it arrived, takes the tap as held, while the page's pointer events carry the touch's own times and call it quick.
@@ -1663,7 +1663,11 @@ since writing five card lists of 0.9 MB for each panel on the main thread froze 
 until a panel that decides for itself first says whether it shows,
 it hears each push as it lands.
 A page asks for the cards before it runs its reads again, since a board is drawn against them and no read of the board's brings them (`phoneReads`).
-The panel list's own pushes, `inf:plugins:personal` and `inf:plugins:app-panels`, reach only native code: script the app runs in a page ends the activation of a tap made just before it (WebKit bug 324512), so the list a panel's first press brings back would refuse that tap's own `files.show`.
+The panel list's own pushes,
+`inf:plugins:personal` and `inf:plugins:app-panels`,
+reach only native code:
+script the app runs in a page ends the activation of a tap made just before it (WebKit bug 324512),
+and no page needs them.
 A reload also catches each drawn panel and shown panel card up on its store, whose changes come only as pushes the reload did not replay.
 The pages hear the reload once the phone is back in reach (`resyncOnReach` in `ReadOnlySession`), since the store channel is sent once and never waits for reach.
 Each page's frame controller then lists the panel's slice (`phonePanelStore`) and tells the frame each key whose value differs from what the frame last read and each key it knew of that is gone, once each, so a panel already current reads nothing and one that missed its server's writes draws the computer's data at once.
@@ -1682,7 +1686,14 @@ as a card view does on the desktop;
 while another tab covers Home it hears none,
 as a panel out of sight.
 The computer never hears of these cards: Home names no panel card as the card being read.
-A panel that reads the board may point at the phone's own things only from the captain's own tap in its page, read as the card page reads one (the page has focus and the browser's user activation): `openTask` opens the task as a Tasks row's tap does, `openRecord` opens its record, and `showCard` brings one of the computer's cards forward on Home; the phone keeps no pointer rest, aim or project focus, so those answer nothing.
+A panel that reads the board may point at the phone's own things only from the captain's own tap in its page,
+read as the card page reads one (`personPress`):
+`openTask` opens the task as a Tasks row's tap does,
+`openRecord` opens its record,
+and `showCard` brings one of the computer's cards forward on Home;
+the phone keeps no pointer rest,
+aim or project focus,
+so those answer nothing.
 Every panel, whatever it reads, also has the two pointings every desktop panel has, from the captain's own tap in its page or one of its cards: `draft` puts its words, checked by the desktop's rule (`panelDraftSchema`), at the start of Home's message box, unsent, and shows Home, as a card's draft button does; `openSettings` opens the phone's Settings on a section it has, by the desktop's section id, `subscriptions` opening Intelligence (`PhoneSettingsPlace`).
 An item opens an automation's own page in Automation or a project's in Projects; any other item, a kept job's included, is ignored and the section opens, as a desktop section ignores an item it does not know; a section the phone's Settings does not have, such as Secrets, Keyboard or a plugin's, opens nothing and answers false.
 A section opened this way before Settings has read the computer's pages waits for its answer instead of falling back to the list.
