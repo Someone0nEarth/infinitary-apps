@@ -96,8 +96,10 @@ export function deriveWorkPosture(record: TaskRecord, gather: () => PostureFacts
         ? { atProvider: "retrying" as const }
         : {}),
     };
-  // The clock and the captain's own turn outrank anyone outside: a check-back
-  // still counts as moving work (the captain: "waits on a clock should count").
+  // The clock and the captain's own turn outrank anyone outside. A hold and a
+  // check-back stay active though views count them idle (`waitsForTime`, issue
+  // #1174): an older view offers Continue on an idle, interrupted task, and that
+  // would end the wait early.
   if (facts.timedWait && Number.isFinite(record.gate?.until))
     return { state: "active", reason: "timed-wait" };
   if ((facts.decisionCardOpen && !facts.mergeHeldOnly) || facts.captainGateOwed)
