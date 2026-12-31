@@ -56,6 +56,16 @@ export const FRAME_KEYBOARD_SCRIPT = `  // The keyboard rests on a key as the po
     if (link === keys.quiet) keys.quiet = null;
     if (link === keys.rested) leaveKey();
   }, true);
+  // A Mac has no menu key, so there the copy key on a focused link is how the
+  // keyboard takes its address (docs/keyboard.md, "Copy with the pointer").
+  // Selected words copy as ever.
+  document.addEventListener("copy", function (event) {
+    var link = document.activeElement;
+    if (!link || !link.matches("a[href]") || String(getSelection())) return;
+    if (!/^(https?|mailto):$/.test(link.protocol)) return;
+    event.clipboardData.setData("text/plain", link.href);
+    event.preventDefault();
+  });
   // A press elsewhere in the body leaves the field it held for whatever the
   // press focuses, in the same task as the press.
   var pressing = false;
