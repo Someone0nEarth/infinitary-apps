@@ -1,3 +1,5 @@
+import { COPYABLE_ADDRESS } from "../linkAddress";
+
 /**
  * Trusted bridge code for a card body's keyboard, spliced into
  * `FRAME_BRIDGE_SCRIPT` (./frameScript.ts), whose message listener hears
@@ -62,7 +64,7 @@ export const FRAME_KEYBOARD_SCRIPT = `  // The keyboard rests on a key as the po
   document.addEventListener("copy", function (event) {
     var link = document.activeElement;
     if (!link || !link.matches("a[href]") || String(getSelection())) return;
-    if (!/^(https?|mailto):$/.test(link.protocol)) return;
+    if (!${COPYABLE_ADDRESS}.test(link.href)) return;
     event.clipboardData.setData("text/plain", link.href);
     event.preventDefault();
   });

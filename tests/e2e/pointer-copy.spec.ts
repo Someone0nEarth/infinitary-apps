@@ -161,30 +161,31 @@ test("a link in a card copies its address by the pointer and by keys", async () 
       name: POINTER_COPY_LINK_WORDS,
     });
 
-    await atRest(drawnBody(a.page));
-    const box = await link.boundingBox();
-    if (!box) throw new Error("the card's link has no box");
-    await rightClickAt(a.page, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
-    await expect.poll(async () => (await shownMenus(a.app)).length).toBe(1);
-    // A Mac's right click also selects the word under it, so its menu holds Copy too.
-    expect((await shownMenus(a.app))[0]).toContainEqual({ id: "copy-address", enabled: true });
-    await pickInMenu(a.app, "copy-address");
-    await expect.poll(() => clipboardWords(a.app)).toBe(POINTER_COPY_LINK);
-
-    await focusOn(link);
-    await link.evaluate(() => getSelection()?.removeAllRanges());
+    await focusOn(cardBodyElement(a.page, POINTER_COPY_TITLE));
+    await pressKey(cardBodyElement(a.page, POINTER_COPY_TITLE), "Tab");
+    await expect(link).toBeFocused();
     // Of the desktops a journey runs on, only Linux has a key for a menu.
     if (process.platform === "linux") {
+      await holdOnClipboard(a.app, EARLIER_WORDS);
       await pressKey(link, "Shift+F10");
-      await expect.poll(async () => (await shownMenus(a.app)).length).toBe(2);
-      expect((await shownMenus(a.app))[1]).toEqual([{ id: "copy-address", enabled: true }]);
-      expect((await shownPlacements(a.app))[1]?.sourceType).toBe("keyboard");
+      await expect.poll(async () => (await shownMenus(a.app)).length).toBe(1);
+      expect((await shownMenus(a.app))[0]).toEqual([{ id: "copy-address", enabled: true }]);
+      expect((await shownPlacements(a.app))[0]?.sourceType).toBe("keyboard");
+      await pickInMenu(a.app, "copy-address");
+      await expect.poll(() => clipboardWords(a.app)).toBe(POINTER_COPY_LINK);
     }
 
     // The copy key writes the system clipboard from the card's own page, past the stand-in.
     if (DISPOSABLE_DESKTOP) {
       await holdOnClipboard(a.app, EARLIER_WORDS);
       await pressKey(link, "Control+c");
+      await expect.poll(() => clipboardWords(a.app)).toBe(POINTER_COPY_LINK);
+
+      // A Mac's copy key arrives as the app menu's Copy, which asks the page to copy.
+      await holdOnClipboard(a.app, EARLIER_WORDS);
+      await a.app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows()[0]?.webContents.copy(),
+      );
       await expect.poll(() => clipboardWords(a.app)).toBe(POINTER_COPY_LINK);
 
       await cardBody(a.page, POINTER_COPY_TITLE)
@@ -194,6 +195,19 @@ test("a link in a card copies its address by the pointer and by keys", async () 
       await pressKey(link, "Control+c");
       await expect.poll(() => clipboardWords(a.app)).toBe(POINTER_COPY_PARAGRAPH);
     }
+
+    await link.evaluate(() => getSelection()?.removeAllRanges());
+    await holdOnClipboard(a.app, EARLIER_WORDS);
+    const shown = (await shownMenus(a.app)).length;
+    await atRest(drawnBody(a.page));
+    const box = await link.boundingBox();
+    if (!box) throw new Error("the card's link has no box");
+    await rightClickAt(a.page, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+    await expect.poll(async () => (await shownMenus(a.app)).length).toBe(shown + 1);
+    // A Mac's right click also selects the word under it, so its menu holds Copy too.
+    expect((await shownMenus(a.app))[shown]).toContainEqual({ id: "copy-address", enabled: true });
+    await pickInMenu(a.app, "copy-address");
+    await expect.poll(() => clipboardWords(a.app)).toBe(POINTER_COPY_LINK);
   } finally {
     await a.close();
   }

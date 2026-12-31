@@ -1255,7 +1255,13 @@ with its words (`menuBrowserCopy`,
 `menuBrowserPaste`,
 `menuBrowserSelectAll`) and `menuEditCut`.
 Shift+F10 or the menu key on Windows and Linux opens the same menu at the selection, the way the system opens a right click's menu from the keyboard, so no command of the app's own is needed; a Mac has no such key, and every item keeps its own key there.
-On a Mac, the copy key on a link the keyboard holds in a card's body, with no words selected, copies the link's address (`frameKeyboardScript.ts`); Ctrl+C does the same elsewhere.
+With no words selected, Shift+F10 and the menu key open the menu at the focused link.
+On a Mac,
+the copy key on a link the keyboard holds,
+with no words selected,
+copies the link's address,
+in a card's or a panel's page (`frameKeyboardScript.ts`) and in the window's own (`copyFocusedLink.ts`);
+Ctrl+C does the same elsewhere.
 A view that draws its own menu or keeps the right click for itself cancels the page's right click, and the window's menu stays shut over it: the picture viewer, a task's Browser tab and the knowledge graph.
 Words selected in a card also show Copy beside Annotate (`docs/card-threads.md`, "Pointing at a card").
 

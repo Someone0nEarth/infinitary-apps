@@ -1,4 +1,5 @@
 import * as m from "@shared/i18n/messages.generated";
+import { COPYABLE_ADDRESS } from "@shared/linkAddress";
 import type { BrowserMenuPick } from "@shared/taskBrowser";
 import {
   BrowserWindow,
@@ -62,8 +63,7 @@ export function windowMenuRows(facts: RightClickFacts): WindowMenuRow[] {
     ];
   const rows: WindowMenuRow[] = [];
   if (facts.selectionText.trim()) rows.push({ pick: "copy", enabled: true });
-  // A link within a card's own page resolves to about:srcdoc, which leads nowhere outside it.
-  if (/^(https?|mailto):/i.test(facts.linkURL)) rows.push({ pick: "copy-address", enabled: true });
+  if (COPYABLE_ADDRESS.test(facts.linkURL)) rows.push({ pick: "copy-address", enabled: true });
   return rows;
 }
 
@@ -114,7 +114,8 @@ export function followWindowMenu(win: BrowserWindow): void {
   contents.on("context-menu", (_event, params) => {
     const rows = windowMenuRows(params);
     if (rows.length === 0) return;
-    // Shift+F10 or the menu key on Windows and Linux opens it at the selection, not the pointer.
+    // Shift+F10 or the menu key on Windows and Linux opens it at the selection or the focused
+    // link, not the pointer.
     const keyboard = params.menuSourceType === "keyboard";
     popEditMenu(
       win,
