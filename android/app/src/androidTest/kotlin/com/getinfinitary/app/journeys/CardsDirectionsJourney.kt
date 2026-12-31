@@ -94,6 +94,7 @@ class CardsDirectionsJourney : CardBodyJourney() {
         showDirection(short, shortWords)
         val open = requireVisible(By.res("card-direction-open"), "Open in Knowledge", 30_000)
         picture("5-open-in-knowledge")
+        val wholeButton = open.visibleBounds.height()
         open.tapWhenStill()
         val browser = By.res("panel-card-knowledge-browser")
         requireVisible(browser, "the Knowledge browser on Home", 20_000)
@@ -128,7 +129,8 @@ class CardsDirectionsJourney : CardBodyJourney() {
         assertTrue("The long words fit, so nothing scrolls", requireVisible(By.res("card-direction-scroll")).isScrollable)
         val button = requireVisible(By.res("card-direction-open"), "Open in Knowledge under long words").visibleBounds
         val popover = requireVisible(By.res("card-direction")).visibleBounds
-        assertTrue("Open in Knowledge is cut: $button in $popover", popover.contains(button) && button.bottom <= device.displayHeight)
+        // Android reads only the part inside the popover's window, so a cut button shows in its height.
+        assertEquals("Open in Knowledge is cut: $button in $popover", wholeButton, button.height())
         picture("9-long-words-open")
     }
 
