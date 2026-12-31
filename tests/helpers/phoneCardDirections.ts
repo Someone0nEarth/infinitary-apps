@@ -48,10 +48,12 @@ export function phoneCardDirectionControls(core: Core, library: () => Promise<un
           `<p>This release waits for you under your direction d:${SHORT.id}.</p>` +
           `<p>Its survey followed d:${LONG.id}, and d:${UNKNOWN} names nothing kept here.</p>` +
           // Written with no `d:`, so the line that names the focused link never becomes a link itself. It always takes its
-          // room: on iPhone, a line that appears on focus reached XCTest only after the next Tab had left the link.
+          // room: on iPhone, a line that appears on focus reached XCTest only after the next Tab had left the link. Focus that
+          // leaves the link blanks it, so a journey never reads a link the keyboard has passed.
           "<p data-at>&nbsp;</p>" +
           "<script>var at = document.querySelector('[data-at]');" +
-          "addEventListener('pointerdown', function () { at.textContent = '\u00a0'; });" +
+          "['pointerdown', 'focusout'].forEach(function (left) {" +
+          "addEventListener(left, function () { at.textContent = '\u00a0'; }); });" +
           "addEventListener('focusin', function (event) {" +
           "at.textContent = event.target.matches(':focus-visible')" +
           " ? 'focused: ' + event.target.getAttribute('aria-label').replace('d:', '') : '\u00a0';" +

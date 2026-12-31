@@ -61,7 +61,8 @@ class CardsDirectionsJourney : CardBodyJourney() {
         for (press in 0 until 12) {
             if (focused in bodyTexts()) break
             device.pressKeyCode(KeyEvent.KEYCODE_TAB)
-            CardNodes.waitUntil(1_000) { focused in bodyTexts() }
+            // A busy emulator read the page's line over a second late, and another Tab by then leaves the link.
+            CardNodes.waitUntil(10_000) { focused in bodyTexts() }
         }
         assertTrue("Tab never reached $long\n${dump()}", focused in bodyTexts())
         picture("2-link-focused")

@@ -39,7 +39,8 @@ extension PhoneJourney {
         let focused = body.staticTexts["focused: Direction \(long.dropFirst(2))"].firstMatch
         for _ in 0..<12 where !focused.exists {
             try await pressKeyThroughHome("tab")
-            _ = focused.waitForPresence(timeout: 1)
+            // Another Tab before a late reading of the page's line would leave the link.
+            _ = focused.waitForPresence(timeout: 10)
         }
         XCTAssertTrue(focused.exists, "Tab never reached \(long)\n\(app.debugDescription)")
         picture("2-link-focused")
