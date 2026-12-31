@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -40,6 +41,11 @@ vi.setConfig({ testTimeout: 90_000 });
 vi.mock("../utilityQos", async (importOriginal) =>
   (await import("../../../tests/helpers/unclampedQos")).unclampedQos(importOriginal),
 );
+
+/** A person's own git, never the app's `git`: a prune the app runs may keep a task's missing copy registered. */
+function pruneByHand(repo: string) {
+  execFileSync("git", ["-C", repo, "worktree", "prune"]);
+}
 
 type Side = "the home" | "a computer that runs work";
 const SIDES: Side[] = ["the home", "a computer that runs work"];
@@ -177,7 +183,7 @@ async function put(
     if (c.stands.endsWith("detached")) await git(cwd, ["switch", "--quiet", "--detach"]);
   } else {
     renameSync(cwd, join(at.root, `moved-${task}`));
-    await git(repo, ["worktree", "prune"]);
+    pruneByHand(repo);
   }
   switch (c.stands) {
     case "a person's worktree of the project":
@@ -339,7 +345,7 @@ describe("a cleanup takes the folder at a task's place only when it is the task'
     const own = await at.make("gone1");
     const taken = await at.make("gone2");
     renameSync(taken.cwd, join(at.root, "moved-gone2"));
-    await git(at.home, ["worktree", "prune"]);
+    pruneByHand(at.home);
     await git(at.home, ["worktree", "add", "--quiet", "-b", "theirs/try", taken.cwd, "main"]);
     writeFileSync(join(taken.cwd, ".env"), "SECRET=1\n");
     const before = await stateOf(taken.cwd, false);
