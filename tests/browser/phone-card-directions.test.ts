@@ -1,5 +1,5 @@
 import type { KnowledgeRefs } from "@shared/knowledge";
-import { expect, test } from "vitest";
+import { expect, onTestFinished, test } from "vitest";
 import { commands } from "vitest/browser";
 
 /**
@@ -46,6 +46,7 @@ const linked = () =>
 test("the phone's card page links the directions the computer knows, and shows one's words only on a press", async () => {
   const asked: { type: string; [field: string]: unknown }[] = [];
   let refuses = false;
+  let heard = false;
   window.webkit = {
     messageHandlers: {
       cardHost: {
@@ -53,6 +54,7 @@ test("the phone's card page links the directions the computer knows, and shows o
           const ask = message as { type: string; scripts?: string[]; channel?: string };
           asked.push(ask);
           if (ask.type === "hash") return Promise.all((ask.scripts ?? []).map(scriptHash));
+          if (ask.type === "press") return heard;
           if (ask.channel !== "inf:knowledge:refs") return null;
           if (refuses) throw new Error("Not a request this computer answers.");
           return HARBOR;
@@ -117,6 +119,23 @@ test("the phone's card page links the directions the computer knows, and shows o
       },
     },
   ]);
+
+  // Section: WebKit drops the page's activation as a call from native code ends, so a press made while the watchdog's
+  // ping ran left Return on a link doing nothing on an iPhone. The press native code heard still shows the words.
+  Object.defineProperty(navigator, "userActivation", {
+    configurable: true,
+    value: { isActive: false },
+  });
+  onTestFinished(() => void Reflect.deleteProperty(navigator, "userActivation"));
+  const presses = () => asked.filter(({ type }) => type === "press").length;
+  const before = presses();
+  await commands.clickInFrame("Card body", "a[data-inf-direction]", { x: 0.5, y: 0.5 });
+  await expect.poll(presses).toBe(before + 1);
+  heard = true;
+  await commands.clickInFrame("Card body", "a[data-inf-direction]", { x: 0.5, y: 0.5 });
+  await expect.poll(presses).toBe(before + 2);
+  await expect.poll(() => shown().length).toBeGreaterThan(1);
+  expect(shown()).toHaveLength(2);
 
   // Section: a computer from before directions were answered refuses the read, and the ids stay text.
   refuses = true;

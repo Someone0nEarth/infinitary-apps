@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "phone-card-press-during-check",
+      "kind": "fix",
+      "area": "cards",
+      "title": "A link on an iPhone or iPad card opens every time you press it",
+      "body": "Now and then, pressing a link, a picture or another control inside a card on an iPhone or iPad did nothing, because the press landed at the very moment the app was checking on the card. Those presses now count.",
+      "noPicture": "The card looks the same; a press that was sometimes ignored now works.",
+      "noDocsSite": "The docs site already describes what these presses do; it never said that one could be ignored.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

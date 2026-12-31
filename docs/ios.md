@@ -903,6 +903,12 @@ The watchdog counts only while the body is on screen, loaded and in front, since
 Its pings go to the body, which can answer only once its frame's bridge says ready; until then the card's page answers each ping for it (`CardWatchdog`).
 So a body still loading on a busy device is never counted, while one whose script loops as it loads stops its page answering too, since the frame runs on its page's thread.
 It also counts only once the page has run something, the card's mount or an answer, since a loaded page can still wait seconds for WebKit's own processes to start before it runs anything; the mount tells the host before it builds the body, so a body that loops from its first moment is still counted (INF-2076).
+WebKit runs each native call to the page, a ping included, as a press of its own, and as the call ends it drops the page's user activation, the captain's own with it.
+So a press made while a call ran,
+whose link would otherwise open nothing,
+stands on what native code heard instead:
+every card body tells the app of its presses (`CardPress`),
+and the page asks it once its own activation is gone (`readPress` in `ios/Infinitary/CardRuntime/cardHost.ts`).
 A native collection timeout also releases a waiting footer or reply when the web process cannot run its own timer.
 A finger held on the body from 0.12 s up acts as a tap there does (INF-1337).
 WebKit hands a touch held that long to its press handling, which can send the page no click, more often on a busy card, so a picture opened no viewer and a choice stayed unpicked.

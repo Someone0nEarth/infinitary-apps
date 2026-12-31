@@ -231,8 +231,19 @@ function grownTo(bottom: number): Promise<void> {
     watch.observe(body);
   });
 }
-/** The captain's own press in the body, as a picture's viewer asks: only then does a link, draft or key leave it. */
-const pressed = () => document.hasFocus() && navigator.userActivation.isActive;
+/**
+ * Whether the captain's own press in the body stands, as a picture's viewer asks. WebKit counts each call from native
+ * code as an activation and drops the page's as the call ends, the captain's own with it, so a press made while one ran,
+ * such as the watchdog's ping, stands on what native code heard.
+ */
+function readPress(heard: (pressed: boolean) => void): void {
+  if (!document.hasFocus()) { heard(false); return; }
+  if (navigator.userActivation.isActive) { heard(true); return; }
+  const asked = documentID;
+  void native({ type: "press", take: false }).then((pressed) => { if (documentID === asked) heard(pressed === true); }, () => heard(false));
+}
+/** Only on the captain's own press does a link, draft or key leave the body. */
+const onPress = (act: () => void) => readPress((pressed) => { if (pressed) act(); });
 let next = 0;
 const collections = new Map<number, { resolve: (answers: FrameAnswers) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> }>();
 const send = (message: object) => frame?.contentWindow?.postMessage({ fm: 2, ...message }, "*");
@@ -389,51 +400,55 @@ function heed(message: FrameMessage) {
       void held.then((pressed) => { if (documentID === asked) answerRequest(message, request, !pressed); });
       break;
     }
-    case "image": {
-      if (!document.hasFocus() || !navigator.userActivation.isActive) return;
-      // INF-3107: a tapped diagram comes as a picture of its own; a playable preview's drawings open
-      // nothing from a tap, only when its own script asks (`inf.picture`).
-      const set = viewablePictures(message.index, message.pictures, message.asked === true || !isPlayableBody(input.body));
-      if (set) void native({ type: "image", ...set }).catch(() => {});
+    case "image":
+      onPress(() => {
+        // INF-3107: a tapped diagram comes as a picture of its own; a playable preview's drawings open
+        // nothing from a tap, only when its own script asks (`inf.picture`).
+        const set = viewablePictures(message.index, message.pictures, message.asked === true || !isPlayableBody(input.body));
+        if (set) void native({ type: "image", ...set }).catch(() => {});
+      });
       break;
-    }
-    case "expand":
+    case "expand": {
       // INF-3881: in a card, a press on the part opens its cover; in the cover, the part says where it now stands, which
       // goes back to the card on Done. Neither carries more than the part's own place.
-      if (!input.expanded && !pressed()) return;
-      void native({ type: "expand", index: message.index, state: message.state }).catch(() => {});
+      const go = () => void native({ type: "expand", index: message.index, state: message.state }).catch(() => {});
+      if (input.expanded) go(); else onPress(go);
       break;
+    }
     case "demo":
-      if (document.hasFocus() && navigator.userActivation.isActive && demoSources(input.body).has(message.src) && viewablePictures(0, [message.poster]))
-        void native({ type: "demo", src: message.src, poster: message.poster, caption: message.caption, play: message.play }).catch(() => {});
+      if (demoSources(input.body).has(message.src) && viewablePictures(0, [message.poster]))
+        onPress(() => void native({ type: "demo", src: message.src, poster: message.poster, caption: message.caption, play: message.play }).catch(() => {}));
       break;
     // A sound clip plays in the native strip under the body: only a clip this card's body names, on the captain's own press.
     case "sound":
-      if (pressed() && !input.readOnly && !input.expanded && playableSoundKind(message.src) && soundSources(input.body).has(message.src))
-        void native({ type: "sound", src: message.src, caption: message.caption, durationMs: message.durationMs }).catch(() => {});
+      if (!input.readOnly && !input.expanded && playableSoundKind(message.src) && soundSources(input.body).has(message.src))
+        onPress(() => void native({ type: "sound", src: message.src, caption: message.caption, durationMs: message.durationMs }).catch(() => {}));
       break;
     // INF-3887: a merge card's proof log opens in the phone's log reader, only a log the card names.
     case "log":
-      if (pressed() && isReadableLogSource(message.src) && logSources(input.body).has(message.src))
-        void native({ type: "log", src: message.src, name: message.name, bytes: message.bytes }).catch(() => {});
+      if (isReadableLogSource(message.src) && logSources(input.body).has(message.src))
+        onPress(() => void native({ type: "log", src: message.src, name: message.name, bytes: message.bytes }).catch(() => {}));
       break;
     // INF-1524: a link opens in the phone's own browser, a draft goes to the message box and a key opens its record.
     case "link":
-      if (pressed() && isSafeCardHref(message.href, privateSites)) void native({ type: "link", href: message.href }).catch(() => {});
+      if (isSafeCardHref(message.href, privateSites)) onPress(() => void native({ type: "link", href: message.href }).catch(() => {}));
       break;
     case "draft":
-      if (pressed()) void native({ type: "draft", text: message.text }).catch(() => {});
+      onPress(() => void native({ type: "draft", text: message.text }).catch(() => {}));
       break;
     // A block's Copy whose copy the web view refused: the device's clipboard takes its text on the captain's own press.
     case "copy":
-      if (pressed()) void native({ type: "copy", text: message.text }).catch(() => {});
+      onPress(() => void native({ type: "copy", text: message.text }).catch(() => {}));
       break;
     case "task":
       if (message.gesture === "open" && linked.includes(message.key)) void native({ type: "task", key: message.key }).catch(() => {});
       break;
     case "entry": {
-      const shown = directions.shown(message, pressed(), { width: frame.clientWidth, height: frame.clientHeight });
-      if (shown) void native({ type: "direction", ...shown }).catch(() => {});
+      const view = { width: frame.clientWidth, height: frame.clientHeight };
+      readPress((pressed) => {
+        const shown = directions.shown(message, pressed, view);
+        if (shown) void native({ type: "direction", ...shown }).catch(() => {});
+      });
       break;
     }
     case "annotate": {

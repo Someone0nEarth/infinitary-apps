@@ -62,6 +62,7 @@ import SwiftUI
     /// The body's camera and microphone, which only a waiting card's own body may ask for: never a past or ended card, a
     /// fact strip or a cover (docs/live-prototype-security.md, "Camera and microphone").
     let capture: CardCapture?
+    private let press = CardPress()
     /// The body's own fact strip, once the page has split it off; nil when the card takes none.
     var facts: String?
     var onReading: ((PhoneJSON) -> Void)?
@@ -103,7 +104,7 @@ import SwiftUI
         self.card = card; self.session = session; self.fill = fill; self.part = part; self.keys = keys
         self.heightLag = heightLag; self.covering = part == .cover ? covering : nil
         granted = Self.liveReads(card, part: part)
-        capture = part == .body && !card.isPast && card.value["ended"] == .null ? CardCapture(card: card.id) : nil
+        capture = part == .body && !card.isPast && card.value["ended"] == .null ? CardCapture(card: card.id, press: press) : nil
     }
 
     /// INF-5531 piece 2: the live reads and views the body's own script may subscribe to now, as the Mac grants them
@@ -186,14 +187,14 @@ import SwiftUI
         // INF-3468: where the body's focused text box sits, so the card keeps a margin under the whole box as it types.
         configuration.userContentController.addUserScript(CardFocus.script)
         configuration.userContentController.add(CardFocusReader(), contentWorld: CardFocus.world, name: CardFocus.handler)
-        if let capture {
+        if capture != nil {
             #if DEBUG
             CardCapture.standIn(configuration.preferences)
             #endif
             configuration.userContentController.addUserScript(CardSoundHold.script)
-            configuration.userContentController.addUserScript(CardPresses.script)
-            configuration.userContentController.add(CardPressesReader(capture), contentWorld: CardPresses.world, name: CardPresses.handler)
         }
+        configuration.userContentController.addUserScript(CardPresses.script)
+        configuration.userContentController.add(CardPressesReader(press), contentWorld: CardPresses.world, name: CardPresses.handler)
         let view = CardBodyView(frame: .zero, configuration: configuration)
         view.revealsTyping = true
         view.onLayout = { [weak self] in self?.revealIfShown() }
@@ -216,7 +217,7 @@ import SwiftUI
         // WebKit ignores the hidden-children flag, and hiding the frame inside the page sticks on iOS 27.0.
         view.isAccessibilityElement = true; view.isUserInteractionEnabled = false
         // INF-1337: the card's own scroller or swipe moves this whole view with the finger, which the page cannot tell.
-        view.addGestureRecognizer(PressMoveWatch(moved: { [weak self] in self?.pressMoved() }, tapped: { [weak self] in self?.capture?.tapped() }))
+        view.addGestureRecognizer(PressMoveWatch(moved: { [weak self] in self?.pressMoved() }, tapped: { [weak self] in self?.press.tapped() }))
         self.view = view
         capture?.attach(view) { [weak self] in self?.fail() }
         applyReach()
@@ -536,7 +537,7 @@ import SwiftUI
     /// the focus a question step put on a question, so the body's bridge presses it on that question's control itself.
     private func questionKey(_ key: String, shift: Bool) {
         guard cardReady, failure == nil, let view else { return }
-        capture?.keyed()
+        press.keyed()
         view.callAsyncJavaScript("window.phoneCard?.questionKey(key, shift)", arguments: ["key": key, "shift": shift],
                                  in: nil, in: .page, completionHandler: nil)
     }
@@ -600,11 +601,12 @@ import SwiftUI
             // i18n-exempt: a refusal to a frame that may never call the host, not shown
             replyHandler(nil, "This frame has no native access."); return
         }
-        if type.hasPrefix("capture-") || type == "press" {
+        if type.hasPrefix("capture-") {
             Task { replyHandler(await capture?.answer(type, payload) ?? false, nil) }
             return
         }
         switch type {
+        case "press": replyHandler(press.holds(take: payload["take"] == .bool(true)), nil)
         case "answers":
             bodyRead = true
             reading = payload["reading"]; onReading?(reading); replyHandler(true, nil)
