@@ -62,6 +62,11 @@ class CardsUndoJourney : CardBodyJourney() {
         CardNodes.reveal(device) { CardNodes.bounds(instrumentation, "card-reply") }
         assertEquals("Undo keeps the words typed on the card\n${dump()}", words, requireVisible(By.res("card-reply"), "the card's field").text)
         picture("tap-undo-back")
+        // Undo can come before the slipway's body drew, which leaves it new, and a new card comes up before the flag.
+        pick("tap-slip", slip)
+        waitForShownBodyRevealed()
+        pick("tap-berth", berth)
+        waitForShownBodyRevealed()
 
         // 2. The next press sends the waiting one first, and waits itself.
         press("card-action-book-berth")
@@ -178,6 +183,12 @@ class CardsUndoJourney : CardBodyJourney() {
     /** A card comes back scrolled where it was left, so on a short screen its title or its button is out of sight. */
     private fun inFront(title: String, button: String, what: String) = eventually("Never came to the front: $what") {
         device.hasObject(By.res("card-title").text(title)) || device.hasObject(By.res(button))
+    }
+
+    private fun pick(card: String, title: String) {
+        tap(By.res("card-pager-count"))
+        tap(By.res("card-pager-pick-card-fm-$card"))
+        cardTitle(title)
     }
 
     private fun press(tag: String) {

@@ -49,6 +49,11 @@ extension PhoneJourney {
         waitForAnsweredPhoneForm(in: app)
         XCTAssertEqual(reply.value as? String, words, "Undo must keep the words typed on the card")
         picture("tap-undo-back")
+        // Undo can come before the slipway's body drew, which leaves it new, and a new card comes up before the flag.
+        showCard(slip)
+        waitForShownBodyRevealed()
+        showCard(berth)
+        waitForShownBodyRevealed()
 
         // 2. The next press sends the waiting one first, and waits itself.
         pressChoice("book-berth")
