@@ -1,7 +1,7 @@
 import { realpath, stat } from "node:fs/promises";
 import { basename, resolve, sep } from "node:path";
 import { appTool } from "../axi/appToolWords";
-import type { HostBrowserPage, HostFileChooser } from "../host";
+import type { HostBrowserPage, HostBrowserPoint, HostFileChooser } from "../host";
 import { type Browser, type BrowsersCore, pageWords, quoted } from "./browserRecord";
 import { browserCommand } from "./commandWords";
 import {
@@ -118,6 +118,10 @@ export class PageActions {
         refused(
           `${entry ? labelOf(entry) : "That element"} is not on the page now (hidden or removed); run ${browserCommand("snapshot")} to see the page as it is.`,
         );
+      const covered = (target: RefEntry): BrowserAnswer =>
+        refused(
+          `Did not click ${labelOf(target)}: every part of it is under a control or a frame inside it, or under something else on the page. Use a ref inside it, or first close what is over it; run ${browserCommand("snapshot")} for the page's refs now.`,
+        );
       let lead: string;
       const before = { url: page.url(), title: page.title() };
       switch (input.action) {
@@ -133,9 +137,11 @@ export class PageActions {
         case "drag": {
           const target = entry as RefEntry;
           const to = destination as RefEntry;
-          if (!(await page.drag(target.target, to.target)))
+          const clear = target.clear === true;
+          if (!(await page.drag(target.target, to.target, { clear })))
             return refused(
-              `Did not drag: both elements must be visible together. Read the page with ${browserCommand("snapshot")}.`,
+              // i18n-exempt: a command answer served to the crewmate, not shown to a person
+              `Did not drag: both elements must be visible together${clear ? ", the first with a part to hold that nothing inside or over it covers" : ""}. Read the page with ${browserCommand("snapshot")}.`,
             );
           browser.did = `dragged ${nameOf(target)} onto ${nameOf(to)}`;
           lead = `Dragged ${labelOf(target)} onto ${labelOf(to)}.`;
@@ -201,9 +207,10 @@ export class PageActions {
         }
         case "click": {
           const target = entry as RefEntry;
-          const clicked = await this.clickAt(browser, page, target.target, () => {
+          const clicked = await this.clickAt(browser, page, target, () => {
             browser.did = `clicked ${nameOf(target)}`;
           });
+          if (clicked === "covered") return covered(target);
           if (!clicked) return gone();
           lead = `Clicked ${labelOf(target)}.`;
           break;
@@ -228,11 +235,12 @@ export class PageActions {
               break;
             }
           }
-          const clicked = await this.clickAt(browser, page, target.target, () => {
+          const clicked = await this.clickAt(browser, page, target, () => {
             // What was typed never reaches the captain's line, only where.
             browser.did = `${text ? "typed into" : "cleared"} ${nameOf(target)}${input.submit ? " and pressed Enter" : ""}`;
             refs.noteTyped(target.target, text);
           });
+          if (clicked === "covered") return covered(target);
           if (!clicked) return gone();
           await page.focus(target.target, { selectAll: true });
           if (text) await page.insertText(text);
@@ -338,21 +346,31 @@ export class PageActions {
   }
 
   /**
-   * Click a control at its place on the page, with no resize between
-   * finding it and pressing it. `found` runs once it has a place, before
-   * the press; false when it has none.
+   * Click what a ref names at its place on the page, with no resize between
+   * finding it and pressing it: a control at its middle, anything that may
+   * hold a control where nothing in it is pressed instead. `found` runs once
+   * it has a place, before the press; false when it has none.
    */
   private clickAt(
     browser: Browser,
     page: HostBrowserPage,
-    target: number,
+    entry: RefEntry,
     found: () => void,
-  ): Promise<boolean> {
+  ): Promise<boolean | "covered"> {
     return this.core.steadily(browser, async () => {
-      const box = await page.box(target);
-      if (!box) return false;
+      let point: HostBrowserPoint;
+      if (entry.clear) {
+        const clear = await page.clearPoint(entry.target);
+        if (clear === "covered") return clear;
+        if (!clear) return false;
+        point = clear;
+      } else {
+        const box = await page.box(entry.target);
+        if (!box) return false;
+        point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      }
       found();
-      await page.click({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+      await page.click(point);
       return true;
     });
   }
