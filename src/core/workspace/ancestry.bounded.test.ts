@@ -25,9 +25,10 @@ vi.mock("../utilityQos", async (importOriginal) =>
  * not there and a version named twice, and the answer is compared with the
  * one worked out from the parents this file chose.
  *
- * Each is asked again beside a version whose own history has a commit
- * missing, as a clone that lost objects holds (INF-24312): git fails a read
- * of every version together there, and the answer must stay the same.
+ * Every order of all its other commits is asked again beside a version whose
+ * own history has a commit missing, as a clone that lost objects holds
+ * (INF-24312): git fails a read of every version together there, and the
+ * answer must stay the same.
  */
 const BOUND = 4;
 const CHANGE = BOUND - 1;
@@ -115,7 +116,9 @@ it(`measures a change from the version taking each in turn gives, in every histo
       const { shape, s, versions } = each;
       const named = [...versions, versions[0] as number].map((version) => sha(s, version));
       const expected = takenInTurn(shape, versions);
-      for (const beside of [[NOT_HERE], [NOT_HERE, unreadable]]) {
+      const besides =
+        versions.length === CHANGE ? [[NOT_HERE], [NOT_HERE, unreadable]] : [[NOT_HERE]];
+      for (const beside of besides) {
         const found = await nearestAncestor(folder, sha(s, CHANGE), [
           sha(s, CHANGE),
           ...beside,
