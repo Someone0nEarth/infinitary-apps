@@ -8,7 +8,7 @@ import {
   realpathSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import { expect, it, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { appPathsFor } from "../paths";
@@ -54,7 +54,8 @@ vi.mock("node:fs/promises", async (load) => {
   const step =
     <A extends unknown[], R>(name: string, run: (...args: A) => Promise<R>) =>
     async (...args: A): Promise<R> => {
-      await steps.process?.getStore()?.(name);
+      const ofNote = basename(dirname(String(args[0]))) === "copy-notes";
+      await steps.process?.getStore()?.(ofNote ? `${name} note` : name);
       return run(...args);
     };
   return {
@@ -501,8 +502,8 @@ async function quitBeforeStep(cut: number): Promise<string | undefined> {
       // The close's own steps come first; its move into the pool begins the return.
       if (step < 0 && says !== "git worktree move") return;
       if (stopped === undefined) {
-        // The close deletes its branch beside the return, at no fixed step of it.
-        if (says === "git branch -D" || step++ < cut) return;
+        // The close deletes its branch and the app's note of the copy beside the return, at no fixed step of it.
+        if (says === "git branch -D" || says === "remove note" || step++ < cut) return;
         stopped = says;
         resolve();
       }
