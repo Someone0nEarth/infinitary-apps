@@ -23,6 +23,7 @@ import { workForUpdate } from "@core/helper/workForUpdate";
 import { ArrivingHeldError } from "@core/homeMove/arrivingHeld";
 import { arrivingHere } from "@core/homeMove/arrivingState";
 import { JoinHeldError } from "@core/homeMove/joinHeld";
+import { RecordLeftError } from "@core/homeMove/leaveRecord";
 import { hostPath } from "@core/hostEnv";
 import type { Core } from "@core/index";
 import { isAllowedOpenExternalUrl } from "@core/openExternal";
@@ -688,7 +689,7 @@ export async function startApp(
       countsStarts: !windowless && !move && !besideRun && app.getPath("userData") === dataDir,
       relaunch: (args) => relaunchWith(args, besideRun ? process.env.APPIMAGE : undefined),
       quit: () => app.quit(),
-      ...(windowless ? { endRun: () => life.endForGood(RUN_WORDS.reset()) } : {}),
+      ...(windowless ? { endRun: () => life.endForGood([RUN_WORDS.reset()]) } : {}),
     });
     if (resets.couldNotStart(hideWindow, confirmationWindow)) return;
     // This computer's certificate list is read on a thread of its own from here, while the
@@ -1168,6 +1169,7 @@ export async function startApp(
         policy,
         ...viewTailscale(dataDir, app.isPackaged, process.resourcesPath, remoteAccessDisabled),
         joined: new JoinedHome(join(dataDir, "joined")),
+        dataDir,
         signIn: shellSignIn(dataDir, app.isPackaged, () =>
           policy.remoteAccessSignal(["computer-windows"]),
         ),
@@ -1239,12 +1241,12 @@ export async function startApp(
         ...(windowless ? { headless: true } : {}),
         ...(windowless
           ? {
-              endRun: (how: "moved" | "restart") => {
+              endRun: (how: "moved" | "restart", held: string | null) => {
                 if (how === "restart") {
                   life.endToStartAgain("restart");
                   return;
                 }
-                life.endForGood(RUN_WORDS.movedAway);
+                life.endForGood([RUN_WORDS.movedAway, ...(held ? RUN_WORDS.recordLeft(held) : [])]);
               },
             }
           : {}),
@@ -1480,7 +1482,11 @@ export async function startApp(
         resets.started();
       } catch (error) {
         if (windowless && life.stopping) return;
-        if (error instanceof JoinHeldError || error instanceof ArrivingHeldError) {
+        if (
+          error instanceof JoinHeldError ||
+          error instanceof ArrivingHeldError ||
+          error instanceof RecordLeftError
+        ) {
           if (error instanceof ArrivingHeldError) await keepWorkGoing();
           if (windowless) endRun(1, RUN_WORDS.refusal(error.refusal));
           else await showDataRefusal(hideWindow, error.refusal);
