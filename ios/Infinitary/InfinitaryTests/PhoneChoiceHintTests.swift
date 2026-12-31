@@ -19,7 +19,7 @@ final class PhoneChoiceHintTests: XCTestCase {
     func testAPlansApprovalHintsWhatFollowsItsPress() throws {
         let line = "Files both parts. The second waits for the first to merge."
         try verifyHint(line, press: "card-action-approve", chevron: "build-menu-approve", on: PhoneBuildSplit(
-            id: "approve", label: "Approve and build", follows: line, kind: .primary, armed: false, sending: false, keys: false,
+            cardID: "plan", id: "approve", label: "Approve and build", follows: line, kind: .primary, armed: false, sending: false, keys: false,
             picks: nil, read: { .null }, choose: { _ in }, press: {}
         ))
     }

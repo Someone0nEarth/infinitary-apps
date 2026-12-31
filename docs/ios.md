@@ -1106,7 +1106,7 @@ with an older computer they are plain buttons and press as Auto.
 - A pick starts nothing: it shows in the button, "Critique with" and the model's name in the accent color, and Auto clears it.
   It is a part of the card's draft beside the answers ("Unsent picks on the phone" above), so it shows on every other screen a moment later and goes with the card.
 - The press carries it as `reviewModel` beside the answers (`PhoneReviewModels.pick`), only when it was made on that button and the computer reads picks.
-- `PhoneMenuSplit` draws the pill for this menu and the approval's, and its menu is a UIKit one (`PhoneMenuPress`), since SwiftUI rebuilds an open menu with the views around it.
+- The menu is a UIKit one (`PhoneMenuPress`), since SwiftUI rebuilds an open menu with the views around it.
   With an iPad's keyboard ⌥⌘2 opens the shown card's menu.
 
 The `cards-swipe` part picks a model on each of the three buttons and reads the pick on the computer, and on the iPad opens the menu with ⌥⌘2, picks with ↓ and Return and closes it with Escape.

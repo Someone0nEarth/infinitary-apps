@@ -6,6 +6,7 @@ import UIKit
 /// menu"). A pick starts nothing and the button's words stay as they are: the line above the buttons names the picks, and
 /// the press carries them.
 struct PhoneBuildSplit: View {
+    let cardID: String
     let id: String
     let label: String
     /// What follows the press, a screen reader's hint on the button's own half.
@@ -24,13 +25,13 @@ struct PhoneBuildSplit: View {
     @State private var timing: String?
 
     var body: some View {
-        PhoneMenuSplit(
-            words: Text(label), spoken: label, follows: follows, identifier: "card-action-\(id)", kind: kind, armed: armed, sending: sending,
-            chevron: .init(label: PhoneMessages.buildMenuChevron(button: label),
-                           value: picks.map { PhoneFormats.list($0.words) } ?? PhoneMessages.buildMenuUsual(),
-                           identifier: "build-menu-\(id)"),
-            chord: keys ? .init(words: PhoneMessages.commandCardsBuildSettings(), key: "1") : nil,
-            menu: PhoneBuildMenuRows(label: label, picks: picks, read: read, choose: choose) { timing = $0 }, press: press)
+        let rows = PhoneBuildMenuRows(label: label, picks: picks, read: read, choose: choose) { timing = $0 }
+        PhoneSplitButton(
+            words: Text(label), spoken: label, value: nil, hint: follows, identifier: "card-action-\(id)",
+            chevron: PhoneSplitChevron(label: PhoneMessages.buildMenuChevron(button: label),
+                                       value: picks.map { PhoneFormats.list($0.words) } ?? PhoneMessages.buildMenuUsual(), identifier: "build-menu-\(id)"),
+            kind: kind, armed: armed, sending: sending, keys: keys, chord: .buildSettings,
+            menu: PhoneSplitMenu(drawing: [AnyHashable(cardID), AnyHashable(id), AnyHashable(label), AnyHashable(picks)]) { rows.built() }, press: press)
             .popover(isPresented: Binding { timing != nil } set: { if !$0 { timing = nil } }) {
                 PhoneStartTime(time: timing ?? PhoneBuildMenu.firstTime) { time in
                     timing = nil
@@ -59,7 +60,7 @@ struct PhoneBuildPicksLine: View {
 
 /// The menu's rows as UIKit draws them: Usual settings, then each setting under its value now, opening its choices. The
 /// rows are read from the computer each time the menu opens.
-struct PhoneBuildMenuRows: PhoneSplitMenu {
+struct PhoneBuildMenuRows {
     let label: String
     let picks: PhoneBuildPicks?
     let read: @MainActor () async throws -> PhoneJSON
@@ -67,21 +68,16 @@ struct PhoneBuildMenuRows: PhoneSplitMenu {
     /// Opens the time picker at a clock reading.
     let askTime: @MainActor (String) -> Void
 
-    var drawn: AnyHashable { [AnyHashable(label), AnyHashable(picks)] }
-    var order: UIContextMenuConfiguration.ElementOrder { .fixed }
-
-    func built(_ latest: @escaping @MainActor () -> (any PhoneSplitMenu)?) -> UIMenu {
-        let live = Self(label: label, picks: picks, read: { try await (latest() as? Self)?.read() ?? .null },
-                        choose: { (latest() as? Self)?.choose($0) }, askTime: { (latest() as? Self)?.askTime($0) })
+    @MainActor func built() -> UIMenu {
         let rows = UIDeferredMenuElement.uncached { done in
-            Task { @MainActor in done(await live.listed()) }
+            Task { @MainActor in done(await listed()) }
         }
-        let usual = UIAction(title: PhoneMessages.buildMenuUsual(), state: picks == nil ? .on : .off) { _ in live.choose(.usual) }
+        let usual = UIAction(title: PhoneMessages.buildMenuUsual(), state: picks == nil ? .on : .off) { _ in choose(.usual) }
         usual.accessibilityIdentifier = "build-menu-usual"
         return UIMenu(title: PhoneMessages.buildMenuHead(button: label), children: [usual, UIMenu(options: .displayInline, children: [rows])])
     }
 
-    private func listed() async -> [UIMenuElement] {
+    @MainActor private func listed() async -> [UIMenuElement] {
         let listing: PhoneBuildMenu.Listing
         do { listing = PhoneBuildMenu.listing(try await read(), picks: picks) }
         catch { listing = .unread(error.localizedDescription) }
@@ -99,7 +95,7 @@ struct PhoneBuildMenuRows: PhoneSplitMenu {
         }
     }
 
-    private func choice(_ choice: PhoneBuildMenu.Choice) -> UIAction {
+    @MainActor private func choice(_ choice: PhoneBuildMenu.Choice) -> UIAction {
         let under = [choice.side, choice.detail].compactMap { $0 }.joined(separator: "\n")
         let action = UIAction(title: choice.title, subtitle: under.isEmpty ? nil : under, attributes: choice.enabled ? [] : .disabled,
                               state: choice.chosen ? .on : .off) { _ in

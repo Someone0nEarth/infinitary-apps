@@ -75,7 +75,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -103,10 +102,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
@@ -1701,21 +1697,9 @@ internal fun CardChoices(
     if (broughtOver > 0 && actions.isNotEmpty() && !card.isPast) BroughtOver(broughtOver, clearsBroughtOver, onClearBroughtOver)
     if (build != null && !card.isPast) actions.firstNotNullOfOrNull(build.picks)?.let { BuildPicksLine(it) }
     allow?.let { AllowReach(it.menu, Modifier.fillMaxWidth().padding(horizontal = PhoneTheme.space4).padding(top = PhoneTheme.space2)) }
-    val buttons = remember { BringIntoViewRequester() }
-    /**
-     * Counts the settings picked on this screen: each can lengthen the line above the buttons and push them past the
-     * card's edge, where a pick kept from before or made on another screen leaves the card where it is read.
-     */
-    var picksHere by remember(card.id) { mutableIntStateOf(0) }
-    val chrome = LocalHomeChrome.current
-    LaunchedEffect(card.id, picksHere) {
-        if (picksHere == 0) return@LaunchedEffect
-        chrome.standsForReveal()
-        buttons.bringIntoView()
-    }
     // Choices that do not fit one line wrap onto the next, each line at the trailing edge, as the iPhone's row does.
     FlowRow(
-        Modifier.fillMaxWidth().bringIntoViewRequester(buttons).padding(horizontal = PhoneTheme.space3, vertical = PhoneTheme.space2),
+        Modifier.fillMaxWidth().padding(horizontal = PhoneTheme.space3, vertical = PhoneTheme.space2),
         horizontalArrangement = Arrangement.spacedBy(PhoneTheme.space2, Alignment.End),
     ) {
         leading?.invoke()
@@ -1750,9 +1734,8 @@ internal fun CardChoices(
             }
             if (build != null && !card.isPast && PhoneBuildMenu.offers(action)) {
                 val id = action["id"].text.orEmpty()
-                val choices = BuildSettingsChoices(build.picks, build.read) { on, change -> build.choose(on, change); picksHere += 1 }
                 BuildSettingsButton(
-                    id, label, choices, build.picks(action),
+                    id, label, build, build.picks(action),
                     primary = default, danger = action["danger"].flag, muted = quiet || (default && waits),
                     enabled = enabled && id !in waiting, armed = armed != null && id == armed, follows = card.follows(action),
                 ) { onChoose(action) }
@@ -1797,54 +1780,4 @@ private class CardSidesFocus {
     }
     val face = Side()
     val back = Side()
-}
-
-/**
- * Waits until buttons at the card's foot can scroll into view after something above them grew. While reading holds the
- * chrome aside, the card's drawn edge stands above its scroller's own bottom, where the buttons would come into view
- * behind the bottom row, so the chrome comes back first and its room settles.
- */
-private suspend fun HomeChrome?.standsForReveal() {
-    this?.showAll()
-    if (this != null) snapshotFlow { hidden || fold == 0f }.first { it }
-    // The first frame lays out that room and the new height, which the scroller reads in the second.
-    repeat(2) { withFrameNanos {} }
-}
-
-@Composable
-private fun DiscardQuestion(enabled: Boolean, face: CardFacePlace?, answer: (Boolean) -> Unit) =
-    ConfirmQuestion(PhoneMessages.`cardMergeDiscardConfirm`(), PhoneMessages.`cardMergeDiscard`(), danger = true,
-        tag = "card-discard", enabled = enabled, face = face, answer = answer)
-
-/**
- * A choice that asks first, in place of the foot's choices: its question, then Cancel, focused, and the choice itself.
- * It stands taller than the choices it replaces, so it scrolls into view as it opens, its buttons last: they win a card
- * too short for both. On the card's face (`face`) they then stay in view as the card loses room or its status line changes height (`keepsInView`).
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ConfirmQuestion(words: String, yes: String, danger: Boolean, tag: String, enabled: Boolean, face: CardFacePlace?, answer: (Boolean) -> Unit) {
-    val cancel = remember { FocusRequester() }
-    val whole = remember { BringIntoViewRequester() }
-    val buttons = remember { BringIntoViewRequester() }
-    var buttonsAt by remember { mutableStateOf<Rect?>(null) }
-    val chrome = LocalHomeChrome.current
-    Column(Modifier.fillMaxWidth().bringIntoViewRequester(whole).padding(horizontal = PhoneTheme.space3, vertical = PhoneTheme.space2)) {
-        Text(words, color = LocalPalette.current.secondary)
-        FlowRow(Modifier.fillMaxWidth().bringIntoViewRequester(buttons).onGloballyPositioned { placed -> face?.of(placed)?.let { buttonsAt = it } }, horizontalArrangement = Arrangement.spacedBy(PhoneTheme.space2, Alignment.End)) {
-            Box(Modifier.focusRequester(cancel)) {
-                PhoneButton(PhoneMessages.`recordDropCancel`(), tag = "$tag-cancel") { answer(false) }
-            }
-            Box(Modifier.onPreviewKeyEvent { it.key == Key.Enter || it.key == Key.NumPadEnter }) {
-                PhoneButton(yes, primary = !danger, danger = danger, enabled = enabled, tag = "$tag-confirm") { answer(true) }
-            }
-        }
-    }
-    LaunchedEffect(cancel) {
-        cancel.requestFocus()
-        chrome.standsForReveal()
-        whole.bringIntoView()
-        buttons.bringIntoView()
-        face?.keepsInView { buttonsAt }
-    }
 }

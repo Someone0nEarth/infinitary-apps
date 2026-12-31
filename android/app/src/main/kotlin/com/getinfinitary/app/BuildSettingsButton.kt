@@ -1,11 +1,14 @@
 package com.getinfinitary.app
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -21,6 +24,7 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -28,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.semantics.text
@@ -73,15 +78,31 @@ internal fun BuildSettingsButton(
 ) {
     /** The clock reading the time picker opened at, while it is open. */
     var timing by remember(id) { mutableStateOf<String?>(null) }
-    MenuSplitButton(
-        id, AnnotatedString(label), PhoneMessages.`buildMenuChevron`(label),
-        picks?.let { PhoneWords.list(it.words) } ?: PhoneMessages.`buildMenuUsual`(), "build-menu-$id",
-        primary = primary, danger = danger, muted = muted, enabled = enabled, armed = armed, follows = follows, onPress = onPress,
-    ) { close -> BuildSettingsMenu(id, label, choices, picks, { timing = it }, close) }
+    val place = remember { BringIntoViewRequester() }
+    /**
+     * Counts the settings picked on this screen: each can lengthen the line above the buttons and push them past the
+     * card's edge, where a pick kept from before or made on another screen leaves the card where it is read.
+     */
+    var picksHere by remember(id) { mutableIntStateOf(0) }
+    val choose = { change: PhoneBuildPicks.Change -> choices.choose(id, change); picksHere += 1 }
+    Box(Modifier.bringIntoViewRequester(place)) {
+        PhoneSplitButton(
+            AnnotatedString(label), tag = "card-action-$id", says = follows,
+            chevron = PhoneSplitChevron(PhoneMessages.`buildMenuChevron`(label),
+                picks?.let { PhoneWords.list(it.words) } ?: PhoneMessages.`buildMenuUsual`(), "build-menu-$id"),
+            primary = primary, danger = danger, muted = muted, enabled = enabled, armed = armed, onPress = onPress,
+        ) { close -> BuildSettingsMenu(id, label, choices.read, picks, choose, { timing = it }, close) }
+    }
+    val chrome = LocalHomeChrome.current
+    LaunchedEffect(id, picksHere) {
+        if (picksHere == 0) return@LaunchedEffect
+        chrome.standsForReveal()
+        place.bringIntoView()
+    }
     timing?.let { at ->
         StartTimeDialog(at) { time ->
             timing = null
-            if (time != null) choices.choose(id, PhoneBuildPicks.Change.StartAt(PhoneBuildPicks.Start(time, ZoneId.systemDefault().id)))
+            if (time != null) choose(PhoneBuildPicks.Change.StartAt(PhoneBuildPicks.Start(time, ZoneId.systemDefault().id)))
         }
     }
 }
@@ -106,24 +127,25 @@ internal fun BuildPicksLine(picks: PhoneBuildPicks) {
  */
 @Composable
 private fun BuildSettingsMenu(
-    id: String, label: String, choices: BuildSettingsChoices, picks: PhoneBuildPicks?, askTime: (String) -> Unit, close: () -> Unit,
+    id: String, label: String, read: suspend (String) -> JsonElement, picks: PhoneBuildPicks?,
+    choose: (PhoneBuildPicks.Change) -> Unit, askTime: (String) -> Unit, close: () -> Unit,
 ) {
     val palette = LocalPalette.current
     var listing by remember { mutableStateOf<PhoneBuildMenu.Listing?>(null) }
     var page by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(id) {
         listing = try {
-            PhoneBuildMenu.listing(choices.read(id), picks)
+            PhoneBuildMenu.listing(read(id), picks)
         } catch (caught: CancellationException) {
             throw caught
         } catch (caught: Exception) {
             PhoneBuildMenu.Listing.Unread(caught.message ?: caught.toString())
         }
     }
-    val choose = { choice: PhoneBuildMenu.Choice ->
+    val take = { choice: PhoneBuildMenu.Choice ->
         close()
         when (val does = choice.does) {
-            is PhoneBuildMenu.Does.Picks -> choices.choose(id, does.change)
+            is PhoneBuildMenu.Does.Picks -> choose(does.change)
             is PhoneBuildMenu.Does.AsksTime -> askTime(does.at)
         }
     }
@@ -131,16 +153,22 @@ private fun BuildSettingsMenu(
     DropdownMenu(true, onDismissRequest = close, containerColor = palette.panel,
         modifier = Modifier.sizeIn(minWidth = 240.dp).semantics { testTagsAsResourceId = true }.testTag("build-menu")) {
         if (shown != null) {
-            MenuPageHead("build-menu-back", shown.title) { page = null }
+            DropdownMenuItem(
+                text = { Text(shown.title, style = PhoneFonts.callout.ownDirectionFromLeading(), color = palette.secondary) },
+                leadingIcon = { BackChevron(18.dp, palette.secondary) },
+                onClick = { page = null }, modifier = Modifier.testTag("build-menu-back"),
+            )
+            HorizontalDivider(color = palette.line)
             shown.choices.forEach { choice ->
-                MenuChoiceRow("build-menu-${choice.id}", choice.title, listOfNotNull(choice.side, choice.detail), choice.chosen, choice.enabled) { choose(choice) }
+                MenuChoiceRow("build-menu-${choice.id}", choice.title, listOfNotNull(choice.side, choice.detail), choice.chosen, choice.enabled) { take(choice) }
             }
             return@DropdownMenu
         }
-        MenuHead(PhoneMessages.`buildMenuHead`(label))
+        Text(PhoneMessages.`buildMenuHead`(label), style = PhoneFonts.caption.ownDirectionFromLeading(), color = palette.secondary,
+            modifier = Modifier.padding(horizontal = PhoneTheme.space3, vertical = PhoneTheme.space2))
         MenuChoiceRow("build-menu-usual", PhoneMessages.`buildMenuUsual`(), emptyList(), chosen = picks == null, enabled = true) {
             close()
-            choices.choose(id, PhoneBuildPicks.Change.Usual)
+            choose(PhoneBuildPicks.Change.Usual)
         }
         HorizontalDivider(color = palette.line)
         when (val read = listing) {
@@ -155,6 +183,16 @@ private fun BuildSettingsMenu(
             }
         }
     }
+}
+
+/** A row that picks, checked while it is what stands. */
+@Composable
+private fun MenuChoiceRow(tag: String, title: String, under: List<String>, chosen: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = { MenuRowWords(title, under, enabled = enabled) }, leadingIcon = { MenuRowCheck(chosen) },
+        enabled = enabled, onClick = onClick,
+        modifier = Modifier.semantics { selected = chosen }.testTag(tag),
+    )
 }
 
 /** The Start row's time on the system's own picker; turning it changes nothing until Set, which hands back a clock reading. */

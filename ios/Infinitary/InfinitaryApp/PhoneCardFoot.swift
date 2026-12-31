@@ -309,7 +309,7 @@ extension PhoneCardPane {
         let id = action["id"].text ?? ""
         let picks = buildPicks(action)
         return PhoneBuildSplit(
-            id: id, label: card.label(of: action) ?? PhoneMessages.phoneCardsChooseFallback(), follows: card.follows(of: action),
+            cardID: card.id, id: id, label: card.label(of: action) ?? PhoneMessages.phoneCardsChooseFallback(), follows: card.follows(of: action),
             kind: replyTyping ? .muted : footerKind(action), armed: armed, sending: pending != nil && pending == id, keys: keys,
             picks: picks,
             read: { try await session.ask(.buildMenu, [.string(card.id), .string(id), picks?.computer.map { .string($0) } ?? .null]) },
