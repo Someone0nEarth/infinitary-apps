@@ -121,13 +121,15 @@ describe("dependency install at commission (interaction P0, WI-7)", () => {
   });
 
   // #2875's fix, point 4: with its record there, pnpm 12.5.1 ends an install at once, a failed
-  // prepare's retry included, unless this setting makes it whole.
+  // prepare's retry included, unless the first setting makes it whole; in a project that turned on
+  // pnpm's shared package folder that takes the second one too.
   it("reports a failed script though pnpm 12 recorded the offline attempt as installed", async () => {
     const pnpm = join(scratchDir("infinitary-pnpm-"), "pnpm-stub.sh");
     writeFileSync(
       pnpm,
       `#!/bin/sh
-[ -e node_modules/.modules.yaml ] && [ "$PNPM_CONFIG_MODULES_CACHE_MAX_AGE" != 0 ] && exit 0
+settings="$PNPM_CONFIG_MODULES_CACHE_MAX_AGE $PNPM_CONFIG_ENABLE_GLOBAL_VIRTUAL_STORE"
+[ -e node_modules/.modules.yaml ] && [ "$settings" != "0 false" ] && exit 0
 mkdir -p node_modules
 touch node_modules/.modules.yaml
 echo "cannot set up hooks" >&2

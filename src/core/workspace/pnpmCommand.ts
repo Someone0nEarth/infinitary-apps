@@ -46,8 +46,13 @@ export const PNPM_UNATTENDED = [
  * pnpm 11 and 12 otherwise find nothing to do in a kept node_modules and run
  * none, and what those scripts made outside it, Git hooks among it, went with
  * the closed task (#2875); 12 also takes an offline attempt whose script
- * failed for a finished one. Its command line refuses this setting, so it
- * goes in the environment. Deleting pnpm's own records does the same but
- * loses what only they hold, such as the dependency builds it blocked.
+ * failed for a finished one. The second setting is there because the first
+ * does nothing for 12 in a project that turned on pnpm's shared package folder.
+ * 12's command line ignores both without a word, so they go in the environment.
+ * Deleting pnpm's own records does the same but loses what only they hold, such
+ * as the dependency builds it blocked.
  */
-export const PNPM_WHOLE_INSTALL = { PNPM_CONFIG_MODULES_CACHE_MAX_AGE: "0" };
+export const PNPM_WHOLE_INSTALL = {
+  PNPM_CONFIG_MODULES_CACHE_MAX_AGE: "0",
+  PNPM_CONFIG_ENABLE_GLOBAL_VIRTUAL_STORE: "false",
+};

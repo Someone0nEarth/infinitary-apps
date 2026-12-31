@@ -1729,7 +1729,7 @@ The owner's verdict: git is bundled with the app, the GitHub Desktop model, beca
   and turns off by name the two things pnpm does without `CI` that a copy cannot take,
   its question before it replaces `node_modules` and its links to a folder outside the copy (`PNPM_UNATTENDED`, `pnpmCommand.ts`).
   A closed task's kept copy has its `node_modules` and none of the project's other ignored files,
-  so two pnpm settings make every attempt a whole install (`PNPM_UNATTENDED`, `PNPM_WHOLE_INSTALL`):
+  so three pnpm settings make every attempt a whole install (`PNPM_UNATTENDED`, `PNPM_WHOLE_INSTALL`):
   pnpm 11 and 12 otherwise find nothing to install and run none of the project's scripts,
   `postinstall` and those of its workspace packages included,
   and pnpm 12 takes an offline attempt whose script failed for a finished one.
