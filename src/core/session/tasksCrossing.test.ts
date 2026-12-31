@@ -238,9 +238,9 @@ describe("a tasks read on a computer that runs work", () => {
       /next "([^"]+)"/.exec(await read({ text, limit: 1 }))?.[1] ?? "";
     const left = await first("meter");
     const used = await first("label");
-    for (let index = 0; index < KEPT_LISTS - 1; index += 1) {
+    for (let index = 0; index < KEPT_LISTS; index += 1) {
       expect(await read({ next: used, limit: 1 })).not.toBe(LIST_PAGING_RESTART);
-      await first(`Release note ${index % 3 === 0 ? index + 1 : index}`.concat(" ".repeat(index)));
+      await first(`Release note${" ".repeat(index)}`);
     }
     expect(await read({ next: used, limit: 1 })).not.toBe(LIST_PAGING_RESTART);
     expect(await read({ next: left, limit: 1 })).toBe(LIST_PAGING_RESTART);
