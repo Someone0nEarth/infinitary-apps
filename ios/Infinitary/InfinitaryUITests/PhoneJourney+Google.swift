@@ -71,7 +71,7 @@ extension PhoneJourney {
         // The follow-up to that fix: a person who has not connected cannot tell what a client file is, so the line under
         // the buttons says it.
         let about = app.staticTexts["google-client-about"]
-        for _ in 0..<6 where !about.isHittable { app.swipeUp(); waitForSteadyTarget(replace) }
+        for _ in 0..<6 where !about.isHittable { app.swipeUp(velocity: .fast); waitForSteadyTarget(replace) }
         XCTAssertTrue(about.isHittable, app.debugDescription)
         picture("google-notice-client")
         tapOnPhone(replace, repeatDiscarded: false)
