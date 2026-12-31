@@ -78,7 +78,7 @@ test("the phone's card page links the directions the computer knows, and shows o
   });
   const mount = (directions: boolean) =>
     window.phoneCard.mount({
-      body: `<p>Waits for you under d:d-harbor1, and d:d-zzzzzz names nothing.</p>${forged}`,
+      body: `<p>Waits for you under d:d-harbor1, and d:d-zzzzzz names nothing. Read:d-harbor1 is a word.</p>${forged}`,
       theme: "dark",
       fill: [],
       readOnly: false,

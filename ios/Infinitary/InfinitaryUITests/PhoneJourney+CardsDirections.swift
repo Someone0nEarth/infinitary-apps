@@ -102,6 +102,14 @@ extension PhoneJourney {
         XCTAssertTrue(directionLink(short).waitForPresence(timeout: 20), app.debugDescription)
         try await pressDirectionLink(short, words: try words("shortWords"))
         picture("8-past-card")
+
+        // Section: words longer than the popover's room leave Open in Knowledge in reach under them.
+        try await pressKeyThroughHome("escape")
+        XCTAssertTrue(app.staticTexts["card-direction-id"].waitForAbsence(timeout: 10), app.debugDescription)
+        try await pressDirectionLink(long, words: try words("longWords"))
+        XCTAssertGreaterThan(longWords.frame.maxY, app.windows.firstMatch.frame.maxY, "The long words fit the screen, so nothing scrolls")
+        XCTAssertTrue(open.isHittable, "Long words push Open in Knowledge out of reach\n\(app.debugDescription)")
+        picture("9-long-words-open")
     }
 
     /// The shown body's link for a direction, by the name a screen reader reads: English's whole, another language's id.

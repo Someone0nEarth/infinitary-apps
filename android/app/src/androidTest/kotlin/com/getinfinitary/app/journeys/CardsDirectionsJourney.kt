@@ -121,6 +121,15 @@ class CardsDirectionsJourney : CardBodyJourney() {
         waitForShownBodyRevealed()
         showDirection(short, shortWords)
         picture("8-past-card")
+
+        // Section: words longer than the popover's room leave Open in Knowledge in reach under them.
+        closeWithEscape()
+        showDirection(long, fixture.getString("longWords"))
+        assertTrue("The long words fit, so nothing scrolls", requireVisible(By.res("card-direction-scroll")).isScrollable)
+        val button = requireVisible(By.res("card-direction-open"), "Open in Knowledge under long words").visibleBounds
+        val popover = requireVisible(By.res("card-direction")).visibleBounds
+        assertTrue("Open in Knowledge is cut: $button in $popover", popover.contains(button) && button.bottom <= device.displayHeight)
+        picture("9-long-words-open")
     }
 
     /** The app's own language, as its page in Android's Settings sets it, which draws the open window again; empty is the system's. */
