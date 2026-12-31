@@ -1,4 +1,5 @@
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import type { DecisionOutcome } from "@shared/decisions";
 import { haiku, jev } from "./answerers";
 import { result } from "./calibration";
 import { fixtures } from "./cases";
@@ -73,7 +74,7 @@ export function frozen(path?: string) {
 }
 
 // An unreadable reply is a measured failure. Retrying until it parses would inflate Haiku's answer rate.
-function completed(model: string, row: Answer) {
+function completed(model: string, row: Answer): row is Answer & { outcome: DecisionOutcome } {
   return row.outcome === "answered" || row.outcome === "abstained" ||
     (model === haiku && row.outcome === "failed" && row.reason === "unparsed");
 }
