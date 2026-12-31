@@ -71,8 +71,10 @@ extension PhoneJourney {
         // The follow-up to that fix: a person who has not connected cannot tell what a client file is, so the line under
         // the buttons says it.
         let about = app.staticTexts["google-client-about"]
-        for _ in 0..<6 where !about.isHittable { app.swipeUp(velocity: .fast); waitForSteadyTarget(replace) }
-        XCTAssertTrue(about.isHittable, app.debugDescription)
+        // A line cut off by the screen's foot can already be pressed, so its foot is read too.
+        func wholeLineShows() -> Bool { about.isHittable && about.frame.maxY <= app.frame.maxY - 40 }
+        for _ in 0..<6 where !wholeLineShows() { app.swipeUp(velocity: .fast); waitForSteadyTarget(replace) }
+        XCTAssertTrue(wholeLineShows(), app.debugDescription)
         picture("google-notice-client")
         tapOnPhone(replace, repeatDiscarded: false)
         XCTAssertTrue(file.waitForPresence(timeout: 10), app.debugDescription)
