@@ -656,6 +656,15 @@
   "recordNoteCrewDependenciesInstalled": "تبعيات المشروع مثبّتة ({seconds})",
   "recordNoteCrewDependenciesLeadOut": "لم تُثبَّت تبعيات المشروع: يشير node_modules إلى مجلد خارج نسخة العمل هذه، وكان التثبيت سيغيّره",
   "recordNoteCrewEarlierConversationUnopenable": "تعذّرت إعادة فتح محادثتها السابقة، لذا تبدأ محادثة جديدة",
+  "recordNoteCrewFolderBack": {
+    "plural": "count",
+    "zero": "يعمل من جديد بعد عودة مجلده، وبعد {count} محاولة فاشلة",
+    "one": "يعمل من جديد بعد عودة مجلده، وبعد {count} محاولة فاشلة",
+    "two": "يعمل من جديد بعد عودة مجلده، وبعد {count} محاولتين فاشلتين",
+    "few": "يعمل من جديد بعد عودة مجلده، وبعد {count} محاولات فاشلة",
+    "many": "يعمل من جديد بعد عودة مجلده، وبعد {count} محاولةً فاشلةً",
+    "other": "يعمل من جديد بعد عودة مجلده، وبعد {count} محاولة فاشلة"
+  },
   "recordNoteCrewGuidanceDropped": "أسقط نائب القبطان إرشادات كانت تنتظر فرد طاقمها: {messages}",
   "recordNoteCrewGuidanceNeverDelivered": "إرشادات لم تُسلَّم قط - {why}: {guidance}",
   "recordNoteCrewLintAtCommit": {

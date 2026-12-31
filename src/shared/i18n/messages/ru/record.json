@@ -616,6 +616,13 @@
   "recordNoteCrewDependenciesInstalled": "зависимости проекта установлены ({seconds})",
   "recordNoteCrewDependenciesLeadOut": "зависимости проекта не установлены: node_modules ведёт в папку за пределами этой рабочей копии, и установка изменила бы её",
   "recordNoteCrewEarlierConversationUnopenable": "не удалось снова открыть его прежний разговор, поэтому он начинает новый",
+  "recordNoteCrewFolderBack": {
+    "plural": "count",
+    "one": "Снова работает: папка вернулась на место после {count} неудачной попытки",
+    "few": "Снова работает: папка вернулась на место после {count} неудачных попыток",
+    "many": "Снова работает: папка вернулась на место после {count} неудачных попыток",
+    "other": "Снова работает: папка вернулась на место после {count} неудачной попытки"
+  },
   "recordNoteCrewGuidanceDropped": "Старпом отозвал сообщения, ждавшие члена экипажа: {messages}",
   "recordNoteCrewGuidanceNeverDelivered": "сообщения так и не доставлены — {why}: {guidance}",
   "recordNoteCrewLintAtCommit": {

@@ -596,6 +596,12 @@
   "recordNoteCrewDependenciesInstalled": "as dependências do projeto estão instaladas ({seconds})",
   "recordNoteCrewDependenciesLeadOut": "as dependências do projeto não foram instaladas: node_modules aponta para uma pasta fora desta cópia de trabalho, e a instalação a alteraria",
   "recordNoteCrewEarlierConversationUnopenable": "não foi possível reabrir a conversa anterior, então começa uma nova",
+  "recordNoteCrewFolderBack": {
+    "plural": "count",
+    "one": "Trabalhando de novo, agora que a pasta voltou, depois de {count} tentativa malsucedida",
+    "many": "Trabalhando de novo, agora que a pasta voltou, depois de {count} tentativas malsucedidas",
+    "other": "Trabalhando de novo, agora que a pasta voltou, depois de {count} tentativas malsucedidas"
+  },
   "recordNoteCrewGuidanceDropped": "O imediato descartou orientações que aguardavam o tripulante: {messages}",
   "recordNoteCrewGuidanceNeverDelivered": "orientação nunca entregue - {why}: {guidance}",
   "recordNoteCrewLintAtCommit": {

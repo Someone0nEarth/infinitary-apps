@@ -243,7 +243,9 @@ export class WorkPostures {
       const stuck = this.options.inbox.holds.stuck(record.id);
       const atProvider = stuck
         ? ("stuck" as const)
-        : this.options.inbox.holds.outage(record.id).failures > 0
+        : this.options.inbox.holds.outage(record.id).failures > 0 &&
+            // Its guidance waits for its folder: no provider is asked.
+            !this.options.tasks.turns.lastFailure(record.id)?.typed?.folderMissing
           ? ("retrying" as const)
           : undefined;
       const putOffWait = this.host.putOffWait?.(record.id);

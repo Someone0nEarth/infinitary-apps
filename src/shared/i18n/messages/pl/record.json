@@ -616,6 +616,13 @@
   "recordNoteCrewDependenciesInstalled": "zależności projektu są zainstalowane ({seconds})",
   "recordNoteCrewDependenciesLeadOut": "nie zainstalowano zależności projektu: node_modules prowadzi do folderu poza tą kopią roboczą, a instalacja by go zmieniła",
   "recordNoteCrewEarlierConversationUnopenable": "nie udało się ponownie otworzyć wcześniejszej rozmowy, więc zaczyna się nowa",
+  "recordNoteCrewFolderBack": {
+    "plural": "count",
+    "one": "Znów pracuje, bo jego folder wrócił, po {count} nieudanej próbie",
+    "few": "Znów pracuje, bo jego folder wrócił, po {count} nieudanych próbach",
+    "many": "Znów pracuje, bo jego folder wrócił, po {count} nieudanych próbach",
+    "other": "Znów pracuje, bo jego folder wrócił, po {count} nieudanej próby"
+  },
   "recordNoteCrewGuidanceDropped": "Pierwszy oficer usunął wskazówki czekające na członka załogi: {messages}",
   "recordNoteCrewGuidanceNeverDelivered": "wskazówki nie dotarły – {why}: {guidance}",
   "recordNoteCrewLintAtCommit": {

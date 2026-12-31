@@ -556,6 +556,10 @@
   "recordNoteCrewDependenciesInstalled": "项目的依赖已安装（{seconds}）",
   "recordNoteCrewDependenciesLeadOut": "未安装项目的依赖：node_modules 链接到此工作副本之外的文件夹，安装会更改该文件夹",
   "recordNoteCrewEarlierConversationUnopenable": "无法重新打开它之前的对话，因此开始一个新对话",
+  "recordNoteCrewFolderBack": {
+    "plural": "count",
+    "other": "它的文件夹已回到原处，失败 {count} 次后，正在继续工作"
+  },
   "recordNoteCrewGuidanceDropped": "大副撤回了等待交给其船员的引导：{messages}",
   "recordNoteCrewGuidanceNeverDelivered": "引导始终未能送达——{why}：{guidance}",
   "recordNoteCrewLintAtCommit": {

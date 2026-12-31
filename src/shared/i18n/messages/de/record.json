@@ -576,6 +576,11 @@
   "recordNoteCrewDependenciesInstalled": "die Abhängigkeiten des Projekts sind installiert ({seconds})",
   "recordNoteCrewDependenciesLeadOut": "hat die Abhängigkeiten des Projekts nicht installiert: node_modules verweist auf einen Ordner außerhalb dieser Arbeitskopie, den die Installation ändern würde",
   "recordNoteCrewEarlierConversationUnopenable": "ihre frühere Unterhaltung ließ sich nicht wieder öffnen, deshalb beginnt sie eine neue",
+  "recordNoteCrewFolderBack": {
+    "plural": "count",
+    "one": "Arbeitet wieder, da der Ordner zurück ist, nach {count} fehlgeschlagenem Versuch",
+    "other": "Arbeitet wieder, da der Ordner zurück ist, nach {count} fehlgeschlagenen Versuchen"
+  },
   "recordNoteCrewGuidanceDropped": "Der erste Offizier hat wartende Hinweise für ihr Crewmitglied verworfen: {messages}",
   "recordNoteCrewGuidanceNeverDelivered": "Hinweise nie zugestellt – {why}: {guidance}",
   "recordNoteCrewLintAtCommit": {

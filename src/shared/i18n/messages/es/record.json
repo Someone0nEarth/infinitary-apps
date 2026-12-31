@@ -596,6 +596,12 @@
   "recordNoteCrewDependenciesInstalled": "las dependencias del proyecto están instaladas ({seconds})",
   "recordNoteCrewDependenciesLeadOut": "no se instalaron las dependencias del proyecto: node_modules enlaza a una carpeta fuera de esta copia de trabajo, y la instalación la modificaría",
   "recordNoteCrewEarlierConversationUnopenable": "no se pudo reabrir su conversación anterior, así que empieza una nueva",
+  "recordNoteCrewFolderBack": {
+    "plural": "count",
+    "one": "Trabaja de nuevo porque su carpeta ha vuelto, tras {count} intento fallido",
+    "many": "Trabaja de nuevo porque su carpeta ha vuelto, tras {count} de intentos fallidos",
+    "other": "Trabaja de nuevo porque su carpeta ha vuelto, tras {count} intentos fallidos"
+  },
   "recordNoteCrewGuidanceDropped": "El primer oficial descartó orientaciones que esperaban a su tripulante: {messages}",
   "recordNoteCrewGuidanceNeverDelivered": "orientación nunca entregada - {why}: {guidance}",
   "recordNoteCrewLintAtCommit": {

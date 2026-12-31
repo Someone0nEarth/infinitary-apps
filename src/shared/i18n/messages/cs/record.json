@@ -616,6 +616,13 @@
   "recordNoteCrewDependenciesInstalled": "závislosti projektu jsou nainstalovány ({seconds})",
   "recordNoteCrewDependenciesLeadOut": "závislosti projektu se nenainstalovaly: node_modules odkazuje na složku mimo tuto pracovní kopii a instalace by ji změnila",
   "recordNoteCrewEarlierConversationUnopenable": "jeho dřívější konverzaci se nepodařilo znovu otevřít, takže začíná novou",
+  "recordNoteCrewFolderBack": {
+    "plural": "count",
+    "one": "Složka je zpět, takže po {count} neúspěšném pokusu znovu pracuje",
+    "few": "Složka je zpět, takže po {count} neúspěšných pokusech znovu pracuje",
+    "many": "Složka je zpět, takže po {count} neúspěšného pokusu znovu pracuje",
+    "other": "Složka je zpět, takže po {count} neúspěšných pokusech znovu pracuje"
+  },
   "recordNoteCrewGuidanceDropped": "První důstojník zahodil usměrnění čekající na člena posádky: {messages}",
   "recordNoteCrewGuidanceNeverDelivered": "usměrnění nebylo doručeno – {why}: {guidance}",
   "recordNoteCrewLintAtCommit": {

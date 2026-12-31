@@ -556,6 +556,10 @@
   "recordNoteCrewDependenciesInstalled": "các gói phụ thuộc của dự án đã được cài đặt ({seconds})",
   "recordNoteCrewDependenciesLeadOut": "chưa cài đặt các gói phụ thuộc của dự án: node_modules liên kết tới một thư mục nằm ngoài bản sao làm việc này, và việc cài đặt sẽ thay đổi thư mục đó",
   "recordNoteCrewEarlierConversationUnopenable": "không thể mở lại cuộc trò chuyện trước đó của nó, nên nó bắt đầu một cuộc trò chuyện mới",
+  "recordNoteCrewFolderBack": {
+    "plural": "count",
+    "other": "Đang làm việc lại vì thư mục của nó đã trở lại, sau {count} lần thử không thành công"
+  },
   "recordNoteCrewGuidanceDropped": "Thuyền phó đã bỏ các hướng dẫn đang chờ gửi cho thủy thủ của nó: {messages}",
   "recordNoteCrewGuidanceNeverDelivered": "hướng dẫn đã không được gửi tới - {why}: {guidance}",
   "recordNoteCrewLintAtCommit": {
