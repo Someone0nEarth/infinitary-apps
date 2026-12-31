@@ -71,6 +71,8 @@ const isolatedUnit = [
   "src/core/userBin.keptLookup.test.ts",
   "src/core/forge/signInStore.test.ts",
   "src/core/standby/wal.test.ts",
+  // Its watch and full-disk mocks must reach StandbyStream, which other files load unmocked.
+  "src/core/standby/letGo.bounded.test.ts",
   // Names the files a read opens on and off the main thread by autospying node:fs
   // and node:fs/promises, whose spies stay on Node's own fs objects.
   "src/core/tasks/crewTranscript.readAhead.test.ts",
