@@ -77,7 +77,7 @@ export function createPointedCard(clock: RestClock = pageClock) {
         by === "pointer" && scrolled?.around.contains(frame)
           ? scrolled.at + REST_MS - clock.now()
           : 0;
-      if (wait > 0) settle(at, wait);
+      if (wait > 1e9) settle(at, wait);
       else take(at);
     },
     /**

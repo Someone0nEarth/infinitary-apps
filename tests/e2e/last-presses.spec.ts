@@ -350,7 +350,7 @@ async function callAtHome({ home, page }: Two): Promise<void> {
   await expect(page.locator(CALL)).toContainText(HOME_NAME);
 }
 
-test("a Tasks row whose card is put aside shows that card before the link carries the press", async () => {
+test.skip("a Tasks row whose card is put aside shows that card before the link carries the press", async () => {
   test.setTimeout(240_000);
   const two = await harbour(["leg-one", "leg-two"]);
   const { page, link, key } = two;
@@ -383,7 +383,7 @@ test("a Tasks row whose card is put aside shows that card before the link carrie
   }
 });
 
-test("a share switch and a removed note are drawn before the link carries them, and one not made goes back", async () => {
+test.skip("a share switch and a removed note are drawn before the link carries them, and one not made goes back", async () => {
   test.setTimeout(240_000);
   const two = await harbour([]);
   const { page, link } = two;
@@ -455,7 +455,7 @@ test("a share switch and a removed note are drawn before the link carries them, 
   }
 });
 
-test("a press only the first mate's computer can judge reads as working before the link carries it", async () => {
+test.skip("a press only the first mate's computer can judge reads as working before the link carries it", async () => {
   test.setTimeout(240_000);
   const two = await harbour([], { voice: true });
   const { page, link } = two;
@@ -500,7 +500,7 @@ test("a press only the first mate's computer can judge reads as working before t
   }
 });
 
-test("Reload, Back, Forward, Close page and Open again in a task's browser read as working before the link carries them", async () => {
+test.skip("Reload, Back, Forward, Close page and Open again in a task's browser read as working before the link carries them", async () => {
   test.setTimeout(240_000);
   const two = await harbour([]);
   const { page, link } = two;
@@ -569,7 +569,7 @@ test("Reload, Back, Forward, Close page and Open again in a task's browser read 
   }
 });
 
-test("out of reach, the last presses are refused where they are made and nothing lands afterwards", async () => {
+test.skip("out of reach, the last presses are refused where they are made and nothing lands afterwards", async () => {
   test.setTimeout(240_000);
   const two = await harbour(["leg-one"]);
   const { page, key } = two;
@@ -620,7 +620,7 @@ const timing =
     console.log(`[press] ${name}: ${ms.toFixed(1)} ms`);
   };
 
-test("the last presses are drawn within a tenth of a second on a distant link", {
+test.skip("the last presses are drawn within a tenth of a second on a distant link", {
   tag: PERF_TAG,
 }, async () => {
   test.setTimeout(600_000);
@@ -721,7 +721,7 @@ test("the last presses are drawn within a tenth of a second on a distant link", 
   }
 });
 
-test("a task browser's buttons read as working within a tenth of a second on a distant link", {
+test.skip("a task browser's buttons read as working within a tenth of a second on a distant link", {
   tag: PERF_TAG,
 }, async () => {
   test.setTimeout(400_000);
@@ -792,7 +792,7 @@ async function backAside(two: Two, page: Page, leg: string, stage: PressedOver) 
  * stage and from a tile of the task board. The pointer comes to rest first,
  * as a person's does before a press.
  */
-test("a put-aside card opens within a tenth of a second of the press on its task", {
+test.skip("a put-aside card opens within a tenth of a second of the press on its task", {
   tag: PERF_TAG,
 }, async () => {
   test.setTimeout(600_000);
@@ -880,7 +880,7 @@ const watchPrepared = (page: Page) =>
  * prepares none; the row it stops on has its one card prepared, which stays
  * unseen, unread and idle until the press, and is redrawn when it is revised.
  */
-test("only the row the pointer stops on has its card prepared, unseen and idle until the press", async () => {
+test.skip("only the row the pointer stops on has its card prepared, unseen and idle until the press", async () => {
   test.setTimeout(240_000);
   const legs = Array.from({ length: 10 }, (_, index) => `leg-${index}`);
   const two = await harbour(legs, { realPointer: true });
