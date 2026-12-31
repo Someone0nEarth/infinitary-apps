@@ -191,6 +191,7 @@ It says what the monthly limit is and about how many tasks that covers.
 A new task goes to the first of those providers, in your order, whose key works and whose monthly limit has room.
 A task that no provider can take waits, for example while the monthly limit is reached or the provider is paused, and never runs on a computer instead.
 Its details say why it waits, and later which provider runs it and what it has cost so far.
+In the crew animation, grouped by computer, the crew at each provider orbit together under its name, and a crewmate's summary says when its sandbox is stopped.
 A task that has started stays with its provider until you move it out.
 To do that, press **Move to a computer** on its record, or tell your first mate.
 Its files and commits come to the computer where your first mate lives, the sandbox is deleted once they arrive, and the same conversation goes on there.

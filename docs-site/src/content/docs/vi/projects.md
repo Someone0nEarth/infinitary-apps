@@ -191,6 +191,7 @@ Thẻ nêu giới hạn hằng tháng và giới hạn đó đủ cho khoảng b
 Tác vụ mới đến nhà cung cấp đầu tiên trong số đó, theo thứ tự của bạn, có khóa dùng được và còn chỗ trong giới hạn hằng tháng.
 Tác vụ mà không nhà cung cấp nào nhận được sẽ chờ, chẳng hạn khi đã chạm giới hạn hằng tháng hoặc nhà cung cấp đang tạm dừng, và không bao giờ chạy trên máy tính thay vào đó.
 Phần chi tiết của tác vụ cho biết vì sao tác vụ chờ, rồi sau đó nhà cung cấp nào đang chạy và đến giờ đã tốn bao nhiêu.
+Trong hoạt ảnh thủy thủ đoàn, khi nhóm theo máy tính, các thành viên ở mỗi nhà cung cấp quay cùng nhau dưới tên của nhà cung cấp đó, và phần tóm tắt của một thành viên cho biết khi nào sandbox của họ đã dừng.
 Tác vụ đã bắt đầu ở lại với nhà cung cấp của nó cho đến khi bạn chuyển nó ra.
 Để chuyển, nhấn **Chuyển sang một máy tính** trong hồ sơ của tác vụ, hoặc bảo thuyền phó.
 Các tệp và commit của tác vụ về máy tính nơi thuyền phó của bạn sống, sandbox bị xóa sau khi chúng đến nơi, và cuộc trò chuyện đó tiếp tục ở đấy.

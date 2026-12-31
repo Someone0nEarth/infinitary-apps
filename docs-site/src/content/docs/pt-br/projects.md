@@ -191,6 +191,7 @@ Ele diz qual é o limite mensal e para quantas tarefas ele dá, mais ou menos.
 Uma tarefa nova vai para o primeiro desses provedores, na sua ordem, cuja chave funciona e cujo limite mensal tem folga.
 Uma tarefa que nenhum provedor pode receber espera, por exemplo enquanto o limite mensal foi atingido ou o provedor está pausado, e nunca roda em um computador no lugar disso.
 Os detalhes dela dizem por que ela espera e, depois, qual provedor a roda e quanto ela custou até agora.
+Na animação da tripulação, agrupada por computador, os tripulantes de cada provedor orbitam juntos sob o nome dele, e o resumo de um tripulante diz quando o sandbox dele está parado.
 Uma tarefa já iniciada fica com o provedor dela até você tirá-la de lá.
 Para isso, aperte **Mover para um computador** no registro dela ou diga ao seu imediato.
 Os arquivos e commits dela vão para o computador onde seu imediato mora, o sandbox é excluído depois que eles chegam, e a mesma conversa continua lá.

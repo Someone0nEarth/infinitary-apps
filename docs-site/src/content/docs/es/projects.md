@@ -191,6 +191,7 @@ Dice cuál es el límite mensual y para cuántas tareas alcanza, más o menos.
 Una tarea nueva va al primero de esos proveedores, en tu orden, cuya clave funciona y cuyo límite mensual tiene margen.
 Una tarea que ningún proveedor puede tomar espera, por ejemplo mientras se alcanzó el límite mensual o el proveedor está en pausa, y nunca se ejecuta en una computadora en su lugar.
 Sus detalles dicen por qué espera y, después, qué proveedor la ejecuta y cuánto ha costado hasta ahora.
+En la animación de la tripulación, agrupada por computadora, los tripulantes de cada proveedor orbitan juntos bajo su nombre, y el resumen de un tripulante dice cuándo su sandbox está detenido.
 Una tarea que ya empezó se queda con su proveedor hasta que la saques de allí.
 Para hacerlo, presiona **Mover a una computadora** en su registro o díselo a tu primer oficial.
 Sus archivos y confirmaciones llegan a la computadora donde vive tu primer oficial, el sandbox se elimina cuando han llegado y la misma conversación sigue allí.

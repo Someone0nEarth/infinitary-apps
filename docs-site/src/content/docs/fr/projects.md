@@ -191,6 +191,7 @@ Elle indique la limite mensuelle et le nombre approximatif de tâches qu’elle 
 Une nouvelle tâche va au premier de ces fournisseurs, dans votre ordre, dont la clé fonctionne et dont la limite mensuelle laisse de la place.
 Une tâche qu’aucun fournisseur ne peut prendre attend, par exemple quand la limite mensuelle est atteinte ou que le fournisseur est en pause, et ne s’exécute jamais sur un ordinateur à la place.
 Ses détails disent pourquoi elle attend, puis quel fournisseur l’exécute et ce qu’elle a coûté jusqu’ici.
+Dans l’animation de l’équipage, groupée par ordinateur, les équipiers de chaque fournisseur tournent ensemble sous son nom, et le résumé d’un équipier dit quand sa sandbox est arrêtée.
 Une tâche commencée reste chez son fournisseur jusqu’à ce que vous l’en sortiez.
 Pour cela, appuyez sur **Déplacer vers un ordinateur** dans sa fiche, ou dites-le à votre second.
 Ses fichiers et ses commits arrivent sur l’ordinateur où vit votre second, la sandbox est supprimée une fois qu’ils sont arrivés, et la même conversation continue là.

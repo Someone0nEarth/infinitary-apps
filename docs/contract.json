@@ -115399,6 +115399,23 @@
                     "where"
                   ]
                 },
+                "sandbox": {
+                  "type": "object",
+                  "properties": {
+                    "provider": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 48
+                    },
+                    "stopped": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "provider"
+                  ]
+                },
                 "movable": {
                   "type": "boolean",
                   "const": true
@@ -118264,6 +118281,23 @@
               "where"
             ]
           },
+          "sandbox": {
+            "type": "object",
+            "properties": {
+              "provider": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 48
+              },
+              "stopped": {
+                "type": "boolean",
+                "const": true
+              }
+            },
+            "required": [
+              "provider"
+            ]
+          },
           "movable": {
             "type": "boolean",
             "const": true
@@ -121036,6 +121070,23 @@
                     "where"
                   ]
                 },
+                "sandbox": {
+                  "type": "object",
+                  "properties": {
+                    "provider": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 48
+                    },
+                    "stopped": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "provider"
+                  ]
+                },
                 "movable": {
                   "type": "boolean",
                   "const": true
@@ -123779,6 +123830,23 @@
                   "required": [
                     "name",
                     "where"
+                  ]
+                },
+                "sandbox": {
+                  "type": "object",
+                  "properties": {
+                    "provider": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 48
+                    },
+                    "stopped": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "provider"
                   ]
                 },
                 "movable": {
@@ -137716,6 +137784,23 @@
                 "where"
               ]
             },
+            "sandbox": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 48
+                },
+                "stopped": {
+                  "type": "boolean",
+                  "const": true
+                }
+              },
+              "required": [
+                "provider"
+              ]
+            },
             "movable": {
               "type": "boolean",
               "const": true
@@ -140508,6 +140593,23 @@
               "required": [
                 "name",
                 "where"
+              ]
+            },
+            "sandbox": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 48
+                },
+                "stopped": {
+                  "type": "boolean",
+                  "const": true
+                }
+              },
+              "required": [
+                "provider"
               ]
             },
             "movable": {
@@ -143304,6 +143406,23 @@
                   "required": [
                     "name",
                     "where"
+                  ]
+                },
+                "sandbox": {
+                  "type": "object",
+                  "properties": {
+                    "provider": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 48
+                    },
+                    "stopped": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "provider"
                   ]
                 },
                 "movable": {
@@ -215891,6 +216010,30 @@
                                 "projectId": {
                                   "type": "string"
                                 },
+                                "sandbox": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "provider": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 48
+                                        },
+                                        "stopped": {
+                                          "type": "boolean",
+                                          "const": true
+                                        }
+                                      },
+                                      "required": [
+                                        "provider"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
                                 "closedReason": {
                                   "anyOf": [
                                     {
@@ -223876,6 +224019,30 @@
               "projectId": {
                 "type": "string"
               },
+              "sandbox": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "provider": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 48
+                      },
+                      "stopped": {
+                        "type": "boolean",
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "provider"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "closedReason": {
                 "anyOf": [
                   {
@@ -229035,6 +229202,23 @@
                     "where"
                   ]
                 },
+                "sandbox": {
+                  "type": "object",
+                  "properties": {
+                    "provider": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 48
+                    },
+                    "stopped": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "provider"
+                  ]
+                },
                 "movable": {
                   "type": "boolean",
                   "const": true
@@ -231849,6 +232033,23 @@
                   "required": [
                     "name",
                     "where"
+                  ]
+                },
+                "sandbox": {
+                  "type": "object",
+                  "properties": {
+                    "provider": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 48
+                    },
+                    "stopped": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "provider"
                   ]
                 },
                 "movable": {
