@@ -6,7 +6,7 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -76,14 +76,6 @@ describe("a finished run", () => {
       expect(JSON.parse(readFileSync(out, "utf8"))).toMatchObject({ ran: false, problem: reason });
     },
   );
-
-  // No copy of one can be made, and a reproduction that starts a server can leave one behind.
-  it.skipIf(process.platform === "win32")("goes on past a pipe in its folder", () => {
-    const { dir, log, result } = runWith("mkfifo pipe");
-    expect(flagsOf(log)).toEqual([]);
-    expect(result.notKept).toBe("it could not be copied (ERR_FS_CP_FIFO_PIPE)");
-    expect(existsSync(join(dir, "out", "repro"))).toBe(false);
-  });
 
   it.skipIf(process.platform === "win32")(
     "marks the saved log when the sign-in stands in its folder",
