@@ -110,7 +110,6 @@ import {
 } from "../stack";
 import { cardsPutAside } from "../stackActions";
 import { useShellStore } from "../store";
-import { useAtRest } from "./atRest";
 import { CardEdges, FocusEdge, FoldedRailTabs } from "./CardEdges";
 import { CardList } from "./CardList";
 import { COLUMN_ATTRIBUTE, lastColumn } from "./columnFocus";
@@ -123,12 +122,12 @@ import {
   panelsBack,
   STAGE_LIFT_EASE,
   STAGE_TOP,
-  unpreparable,
   type ViewFacts,
 } from "./entryView";
 import { entryCrewmateWorking, entryWorking } from "./entryWorking";
 import type { StackedCardProps } from "./StackedCard";
 import { useColumnBand, useColumnFocusRequest } from "./useColumnFocus";
+import { useEntryToPrepare } from "./useEntryToPrepare";
 import {
   CARD_COLUMN,
   CONVERSATION_COLUMN,
@@ -195,17 +194,6 @@ function shownBox(shell: HTMLElement | null): number | undefined {
 /** The document a draw key names, less the card width it ends with (`drawKey`). */
 const drawnDocument = (key: string) => key.slice(0, key.lastIndexOf(":"));
 
-/** Whether the window is visible: nothing is prepared behind a hidden one. */
-function useWindowShown(): boolean {
-  const [shown, setShown] = useState(() => document.visibilityState === "visible");
-  useEffect(() => {
-    const update = () => setShown(document.visibilityState === "visible");
-    document.addEventListener("visibilitychange", update);
-    return () => document.removeEventListener("visibilitychange", update);
-  }, []);
-  return shown;
-}
-
 /**
  * The only subscriber to `cards` / `cardIndex`. Body
  * updates reconcile this layer and leave the Firstmate / voice input
@@ -254,7 +242,6 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
   const nextCard = useShellStore((s) => s.nextCard);
   const showNewCard = useShellStore((s) => s.showNewCard);
   const threads = useShellStore((s) => s.threads);
-  const threadsLoaded = useShellStore((s) => s.threadsLoaded);
   const closedThreadIds = useShellStore((s) => s.closedThreadIds);
   const openedThreadIds = useShellStore((s) => s.openedThreadIds);
   const crewActivity = useShellStore((s) => s.crewActivity);
@@ -495,30 +482,24 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
   }, [maximized]);
   const [dragging, setDragging] = useState(false);
 
-  // The successor a close would bring up - the stack's own rule, never the
-  // next arrow - prepared at its own width once its thread history is read.
-  // Nothing is prepared behind a hidden window or one left at rest, and
-  // preparing marks nothing read and changes no rail.
-  const windowShown = useWindowShown();
-  const resting = useAtRest();
-  // The conversation prepares no successor, nor is one: it draws its rounds as it opens.
-  const successor =
+  // A close brings up its successor by the stack's own rule, never the next
+  // arrow. The conversation prepares none.
+  const {
+    next: successor,
+    refused,
+    view: candidateView,
+    warm,
+    waits: waitsForMoves,
+    windowShown,
+  } = useEntryToPrepare(
+    cards,
     card && !conversationOn
       ? dismissalSuccessor(shown, index, unreadCardIds, conversation)
-      : undefined;
-  const refused = successor ? unpreparable(successor, windowShown, resting) : null;
-  const candidate =
-    successor && refused === null && !successor.conversation ? successor : undefined;
-  const candidateId = candidate?.id;
-  const candidateReplies = candidate !== undefined && cardTakesReplies(candidate);
-  useEffect(() => {
-    if (candidateId && candidateReplies) loadThread(candidateId);
-  }, [candidateId, candidateReplies, loadThread]);
-  const candidateView =
-    candidate && (!candidateReplies || threadsLoaded[candidate.id])
-      ? entryView(candidate, undefined, facts, opensMaximized)
-      : undefined;
-  const warm = candidateView && candidateView.home !== "in-place" ? candidate : undefined;
+      : undefined,
+    cardId,
+    facts,
+    opensMaximized,
+  );
   // The following card waits until this selection's reveal and height easing
   // have both finished, so preparation does not compete with the move.
   const [settledSelection, setSettledSelection] = useState<string | null>(null);
@@ -556,7 +537,7 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
   };
   const noteMotionRef = useRef(noteMotion);
   noteMotionRef.current = noteMotion;
-  const allowWarm = settledSelection === cardId && cardId !== null;
+  const allowWarm = !waitsForMoves || (settledSelection === cardId && cardId !== null);
 
   // The entries on the stage. A new selection keeps the drawing the captain
   // sees, measured now, until the shown entry is ready.
@@ -1210,11 +1191,12 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
   }, [cardShift]);
 
   // The drawing a stack that just emptied is still dropping away, or else the
-  // first of the cards that wait unseen on their press, if any.
+  // first of the cards that wait unseen on their press, if any, or else the
+  // card prepared for the press pointed at.
   const exit = card ? undefined : (stage.outgoing ?? stage.waiting[0])?.view;
   const unseen = !card && !stage.outgoing;
-  const layerCard = card ?? exit?.entry;
-  const layerView = view ?? exit?.view;
+  const layerCard = card ?? exit?.entry ?? warm;
+  const layerView = view ?? exit?.view ?? candidateView;
   lentStage.current = null;
   if (!layerCard || !layerView) return null;
 
