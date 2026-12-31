@@ -295,9 +295,11 @@ describe("a task's own clone", () => {
     expect(await workspace.installDependencies(copy.cwd, true)).toMatchObject({
       outcome: "offline",
     });
-    expect(readFileSync(join(copy.cwd, "installed"), "utf8")).toBe(
-      "install --frozen-lockfile --offline\n",
-    );
+    // workspaceService.test.ts owns the install's whole words, and the question asked before it.
+    const asked = readFileSync(join(copy.cwd, "installed"), "utf8").trim().split("\n");
+    expect(asked.filter((words) => words.startsWith("install "))).toEqual([
+      expect.stringMatching(/^install --frozen-lockfile .*--offline$/),
+    ]);
   });
 
   it("saves its commits, its other branches, a stash and its edits when it closes, then leaves nothing", async () => {
