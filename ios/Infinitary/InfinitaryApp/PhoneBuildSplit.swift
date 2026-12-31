@@ -17,21 +17,21 @@ struct PhoneBuildSplit: View {
     /// Whether the keyboard's chord opens this button's menu.
     let keys: Bool
     let picks: PhoneBuildPicks?
-    /// Reads what the menu lists, each time it opens.
-    let read: @MainActor () async throws -> PhoneJSON
+    let reader: PhoneMenuReader
     let choose: @MainActor (PhoneBuildPicks.Change) -> Void
     let press: @MainActor () -> Void
     /// The clock reading the time picker opened at, while it is open.
     @State private var timing: String?
 
     var body: some View {
-        let rows = PhoneBuildMenuRows(label: label, picks: picks, read: read, choose: choose) { timing = $0 }
+        let rows = PhoneBuildMenuRows(label: label, picks: picks, reader: reader, choose: choose) { timing = $0 }
         PhoneSplitButton(
             words: Text(label), spoken: label, value: nil, hint: follows, identifier: "card-action-\(id)",
             chevron: PhoneSplitChevron(label: PhoneMessages.buildMenuChevron(button: label),
                                        value: picks.map { PhoneFormats.list($0.words) } ?? PhoneMessages.buildMenuUsual(), identifier: "build-menu-\(id)"),
             kind: kind, armed: armed, sending: sending, keys: keys, chord: .buildSettings,
-            menu: PhoneSplitMenu(drawing: [AnyHashable(cardID), AnyHashable(id), AnyHashable(label), AnyHashable(picks)]) { rows.built() }, press: press)
+            menu: PhoneSplitMenu(drawing: [AnyHashable(cardID), AnyHashable(id), AnyHashable(label), AnyHashable(picks)], reader: reader) { rows.built($0) }, press: press)
+            .onChange(of: reader.about, initial: true) { reader.follow() }
             .popover(isPresented: Binding { timing != nil } set: { if !$0 { timing = nil } }) {
                 PhoneStartTime(time: timing ?? PhoneBuildMenu.firstTime) { time in
                     timing = nil
@@ -58,37 +58,38 @@ struct PhoneBuildPicksLine: View {
     }
 }
 
-/// The menu's rows as UIKit draws them: Usual settings, then each setting under its value now, opening its choices. The
-/// rows are read from the computer each time the menu opens.
+/// The menu's rows as UIKit draws them: Usual settings, then each setting under its value now, opening its choices.
 struct PhoneBuildMenuRows {
     let label: String
     let picks: PhoneBuildPicks?
-    let read: @MainActor () async throws -> PhoneJSON
+    let reader: PhoneMenuReader
     let choose: @MainActor (PhoneBuildPicks.Change) -> Void
     /// Opens the time picker at a clock reading.
     let askTime: @MainActor (String) -> Void
 
-    @MainActor func built() -> UIMenu {
-        let rows = UIDeferredMenuElement.uncached { done in
-            Task { @MainActor in done(await listed()) }
+    @MainActor func built(_ opening: PhoneMenuOpening) -> UIMenu {
+        let models = opening.waiting(reader) { view in
+            guard case .rows(let rows) = PhoneBuildMenu.listing(view, picks: picks) else { return [] }
+            return rows.first { $0.id == "model" }?.choices.dropFirst().map(choice) ?? []
         }
+        let rows = listed(opening.draw(reader), models: models)
+            ?? [opening.waiting(reader) { listed($0, models: models) ?? [] }]
         let usual = UIAction(title: PhoneMessages.buildMenuUsual(), state: picks == nil ? .on : .off) { _ in choose(.usual) }
         usual.accessibilityIdentifier = "build-menu-usual"
-        return UIMenu(title: PhoneMessages.buildMenuHead(button: label), children: [usual, UIMenu(options: .displayInline, children: [rows])])
+        return UIMenu(title: PhoneMessages.buildMenuHead(button: label), children: [usual, UIMenu(options: .displayInline, children: rows)])
     }
 
-    @MainActor private func listed() async -> [UIMenuElement] {
-        let listing: PhoneBuildMenu.Listing
-        do { listing = PhoneBuildMenu.listing(try await read(), picks: picks) }
-        catch { listing = .unread(error.localizedDescription) }
-        switch listing {
+    /// Nil while the first reading is under way. `models` stands where the picked computer's models are still to come.
+    @MainActor private func listed(_ view: PhoneMenuView, models: UIMenuElement) -> [UIMenuElement]? {
+        switch PhoneBuildMenu.listing(view, picks: picks) {
+        case nil: return nil
         case .unread(let why):
             let unread = UIAction(title: PhoneMessages.buildMenuUnread(), subtitle: why, attributes: .disabled) { _ in }
             unread.accessibilityIdentifier = "build-menu-unread"
             return [unread]
         case .rows(let rows):
             return rows.map { row in
-                let menu = UIMenu(title: row.title, subtitle: row.value, children: row.choices.map(choice))
+                let menu = UIMenu(title: row.title, subtitle: row.value, children: row.choices.map { $0.does == .waits ? models : choice($0) })
                 menu.accessibilityIdentifier = "build-menu-row-\(row.id)"
                 return menu
             }
@@ -102,6 +103,7 @@ struct PhoneBuildMenuRows {
             switch choice.does {
             case .picks(let change): choose(change)
             case .asksTime(let time): askTime(time)
+            case .waits, .nothing: break
             }
         }
         action.accessibilityIdentifier = "build-menu-\(choice.id)"

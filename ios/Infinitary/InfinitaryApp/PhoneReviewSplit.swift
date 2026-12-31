@@ -14,8 +14,7 @@ struct PhoneReviewSplit: View {
     let sending: Bool
     let keys: Bool
     let pick: PhoneReviewPick?
-    /// Reads what the menu lists, each time it opens.
-    let read: @MainActor () async throws -> PhoneJSON
+    let reader: PhoneMenuReader
     let choose: @MainActor (PhoneReviewPick?) -> Void
     let press: @MainActor () -> Void
 
@@ -32,39 +31,35 @@ struct PhoneReviewSplit: View {
     }
 
     var body: some View {
-        let menu = PhoneReviewMenu(label: label, actionID: id, pick: pick, read: read, choose: choose)
+        let menu = PhoneReviewMenu(label: label, actionID: id, pick: pick, reader: reader, choose: choose)
         PhoneSplitButton(
             words: words, spoken: spoken, value: nil, hint: follows, identifier: "card-action-\(id)",
             chevron: PhoneSplitChevron(label: PhoneMessages.cardReviewModelChevron(button: label),
                                        value: pick?.shown ?? PhoneMessages.recordModelMenuAuto(), identifier: "review-model-\(id)"),
             kind: kind, armed: armed, sending: sending, keys: keys,
-            menu: PhoneSplitMenu(drawing: [cardID, id, label, pick?.model, pick?.level, pick?.name]) { menu.built() }, press: press)
+            menu: PhoneSplitMenu(drawing: [cardID, id, label, pick?.model, pick?.level, pick?.name], reader: reader) { menu.built($0) }, press: press)
     }
 }
 
-/// The menu's rows as UIKit draws them: Auto, then each level opening its Auto and its models. The levels are read from
-/// the computer each time the menu opens.
+/// The menu's rows as UIKit draws them: Auto, then each level opening its Auto and its models.
 struct PhoneReviewMenu {
     let label: String
     let actionID: String
     let pick: PhoneReviewPick?
-    let read: @MainActor () async throws -> PhoneJSON
+    let reader: PhoneMenuReader
     let choose: @MainActor (PhoneReviewPick?) -> Void
 
-    @MainActor func built() -> UIMenu {
-        let levels = UIDeferredMenuElement.uncached { done in
-            Task { @MainActor in done(await listed()) }
-        }
+    @MainActor func built(_ opening: PhoneMenuOpening) -> UIMenu {
+        let levels = listed(opening.draw(reader)) ?? [opening.waiting(reader) { listed($0) ?? [] }]
         return UIMenu(title: PhoneMessages.cardReviewModelHead(button: label), children: [
-            row(PhoneReviewModels.auto(pick)), UIMenu(options: .displayInline, children: [levels]),
+            row(PhoneReviewModels.auto(pick)), UIMenu(options: .displayInline, children: levels),
         ])
     }
 
-    @MainActor private func listed() async -> [UIMenuElement] {
-        let listing: PhoneReviewModels.Listing
-        do { listing = PhoneReviewModels.listing(try await read(), actionID: actionID, pick: pick) }
-        catch { listing = .unread(error.localizedDescription) }
-        switch listing {
+    /// Nil while the first reading is under way.
+    @MainActor private func listed(_ view: PhoneMenuView) -> [UIMenuElement]? {
+        switch PhoneReviewModels.listing(view, actionID: actionID, pick: pick) {
+        case nil: return nil
         case .unread(let why):
             let unread = UIAction(title: PhoneMessages.recordModelMenuUnread(), subtitle: why, attributes: .disabled) { _ in }
             unread.accessibilityIdentifier = "review-model-unread"

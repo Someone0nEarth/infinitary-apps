@@ -87,7 +87,27 @@ struct PhoneSplitMenu {
     /// The card the menu acts on and what it shows. A redraw whose menu has the same one leaves an open menu open, with
     /// the rows it was built with, so a row may reach only that card and the session.
     let drawing: AnyHashable
-    let build: @MainActor () -> UIMenu
+    /// How the computer is asked for the rows, on a menu that lists what it holds.
+    var reader: PhoneMenuReader?
+    let build: @MainActor (PhoneMenuOpening) -> UIMenu
+}
+
+/// One opening of a split button's menu.
+@MainActor final class PhoneMenuOpening {
+    private var drawing = PhoneMenuDrawing()
+
+    func draw(_ reader: PhoneMenuReader) -> PhoneMenuView { drawing.draw(reader.view) }
+
+    /// UIKit's own reading row, which gives way to `rows` once the computer answered. Only what was never read waits:
+    /// rows this menu has are built into it, so it opens on them.
+    func waiting(_ reader: PhoneMenuReader, _ rows: @escaping @MainActor (PhoneMenuView) -> [UIMenuElement]) -> UIMenuElement {
+        UIDeferredMenuElement.uncached { done in
+            Task { @MainActor in
+                await reader.settled()
+                done(rows(self.draw(reader)))
+            }
+        }
+    }
 }
 
 /// One half of a split button's touch area, over its drawing: a UIKit button, whose menu opens at once or, with a `press`,
@@ -131,7 +151,8 @@ struct PhoneMenuPress: UIViewRepresentable {
     final class Button: UIButton {
         var press: (@MainActor () -> Void)?
         var onHighlight: @MainActor (Bool) -> Void = { _ in }
-        private var drawn: AnyHashable?
+        private var latest: PhoneSplitMenu?
+        private var opening = PhoneMenuOpening()
 
         init() {
             super.init(frame: .zero)
@@ -147,11 +168,23 @@ struct PhoneMenuPress: UIViewRepresentable {
             didSet { if isHighlighted != oldValue { onHighlight(isHighlighted) } }
         }
 
-        /// Sets a new menu only when what it draws changes, so a redraw around an open menu leaves it open.
+        /// Sets a new menu only when what it draws changes, so a redraw or an answer around an open menu leaves it open and
+        /// its rows still.
         func show(_ next: PhoneSplitMenu) {
-            guard drawn != next.drawing else { return }
-            drawn = next.drawing
-            menu = next.build()
+            let drawn = latest?.drawing
+            latest = next
+            if drawn != next.drawing { menu = next.build(opening) }
+        }
+
+        /// UIKit asks for the menu as it opens: it is built on the rows last read, which are read again behind it.
+        override func contextMenuInteraction(_ interaction: UIContextMenuInteraction,
+                                             configurationForMenuAtLocation location: CGPoint) -> UIContextMenuConfiguration? {
+            if let latest, let reader = latest.reader {
+                opening = PhoneMenuOpening()
+                reader.ask()
+                menu = latest.build(opening)
+            }
+            return super.contextMenuInteraction(interaction, configurationForMenuAtLocation: location)
         }
     }
 }

@@ -18,7 +18,7 @@ import {
   pickCostElsewhere,
   raiseAllowCards,
 } from "./phoneAllowFixture";
-import { buildPlanState, raiseBuildPlan } from "./phoneBuildPlan";
+import { buildPlanState, holdMenus, raiseBuildPlan, releaseMenus } from "./phoneBuildPlan";
 import { clearPhoneCards } from "./phoneCrewCards";
 
 const seededCardIds = new WeakMap<Core, Map<string, string>>();
@@ -719,7 +719,8 @@ async function seedSwipeDiscardFixture(
  * `POST swipe-finding-fixture`, `GET swipe-finding-advice`, `POST swipe-careful-fixture`, `GET swipe-review-presses`,
  * `POST swipe-discard-fixture`, `POST swipe-discard-tall-fixture`, `POST swipe-strip-fixture`, `POST swipe-strip-rewrite`,
  * `POST swipe-stopped-note-fixture`, `POST allow-cards`, `GET allow-cards-answered`, `GET allow-cards-picked`, `POST allow-cards-elsewhere`, `POST allow-cards-elsewhere-start` and `GET swipe-decide-state` for the `cards-swipe` journey part, and
- * `POST swipe-build-plan` and `GET swipe-build-state` for the `cards-build` part.
+ * `POST swipe-build-plan`, `POST swipe-build-hold`, `POST swipe-build-release` and `GET swipe-build-state` for the
+ * `cards-build` part.
  */
 export async function phoneSwipeCommand(core: Core, route: string): Promise<unknown> {
   if (route === "POST swipe-decide-fixture") {
@@ -762,6 +763,8 @@ export async function phoneSwipeCommand(core: Core, route: string): Promise<unkn
   if (route === "GET swipe-review-presses") return reviewPresses.get(core) ?? {};
   if (route === "POST swipe-build-plan")
     return { ...(await reviewMenu(core)), ...(await raiseBuildPlan(core)) };
+  if (route === "POST swipe-build-hold") return holdMenus(core);
+  if (route === "POST swipe-build-release") return releaseMenus(core);
   if (route === "GET swipe-build-state") return await buildPlanState(core);
   if (route === "GET swipe-decide-state") {
     const cards = core.services.supervisor.cards;

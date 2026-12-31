@@ -23,7 +23,7 @@ struct PhoneAllowSplit: View {
             words: Text(label), spoken: label, value: menu.reach, identifier: identifier,
             chevron: PhoneSplitChevron(label: PhoneMessages.allowMenuChevron(button: label), value: nil, identifier: "allow-menu"),
             kind: kind, armed: armed, sending: sending, keys: keys,
-            menu: PhoneSplitMenu(drawing: [AnyHashable(cardID), AnyHashable(rows)]) { built(rows) }, press: press)
+            menu: PhoneSplitMenu(drawing: [AnyHashable(cardID), AnyHashable(rows)]) { _ in built(rows) }, press: press)
     }
 
     /// The narrowest yes first, and those that last until the person ends them apart, below a separator.
