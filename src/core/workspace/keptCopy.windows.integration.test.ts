@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
@@ -26,7 +26,8 @@ describe.runIf(process.platform === "win32")("a kept working copy on Windows", (
   it(
     "goes to the next task with its node_modules and none of the closed task's git settings",
     async () => {
-      const root = scratchDir("infinitary-kept-copy-");
+      // The long name, as the app's own folder has: a hosted runner's temporary folder is a short one (RUNNER~1).
+      const root = realpathSync.native(scratchDir("infinitary-kept-copy-"));
       const project = join(root, "project");
       mkdirSync(project);
       await git(project, ["init", "-q", "-b", "main"]);

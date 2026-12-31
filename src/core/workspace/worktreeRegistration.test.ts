@@ -292,9 +292,11 @@ async function closing(workspace: WorkspaceService, at: Place, left: Leftover[])
   const first = await workspace.createTaskWorktree("aaaa1111", at.project);
   mkdirSync(dirname(join(first.cwd, DEPENDENCY)), { recursive: true });
   writeFileSync(join(first.cwd, DEPENDENCY), "module.exports = 42;\n");
-  for (const { leave } of left) await shell(first.cwd, leave(at));
-  for (const { shows } of left)
+  // One at a time: a later one adds refs of its own to those an earlier one shows.
+  for (const { leave, shows } of left) {
+    await shell(first.cwd, leave(at));
     expect((await shell(first.cwd, shows.by)).trim()).toBe(shows.as(at));
+  }
   return first;
 }
 
