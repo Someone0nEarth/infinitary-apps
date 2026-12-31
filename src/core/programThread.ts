@@ -39,6 +39,8 @@ import {
 export type Program = {
   file: string;
   args: readonly string[];
+  /** The folder it starts in; the app's own when unnamed. */
+  cwd?: string;
   env: NodeJS.ProcessEnv;
   /** The most bytes kept of each of stdout and stderr; more stops the program. */
   maxBuffer: number;
@@ -138,7 +140,8 @@ function programs(spawn, answer) {
       return true;
     }
     try {
-      child = spawn(order.file, order.args, { env: order.env, detached: order.ownGroup === true });
+      const { cwd, env } = order;
+      child = spawn(order.file, order.args, { cwd, env, detached: order.ownGroup === true });
     } catch (error) {
       settle(null, null, error);
       return undefined;

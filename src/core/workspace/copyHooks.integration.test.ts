@@ -211,12 +211,18 @@ describe("a project's Git hooks in the working copies the app prepares (#2875)",
     expect(commitsSecret(copy.cwd)).toBe(false);
   });
 
-  // #2875's fix, point 4: pnpm 11 ends with exit code 0 when the install's limit stops it here.
+  // #2875's fix, point 4: pnpm 11 ends with exit code 0 when the install's limit stops it here,
+  // and waits for a script whose shell stays beside it, as Ubuntu's sh does, unless the limit ends both.
   it("are named missing, and the install failed, when the project's script outlasts the install's limit", async () => {
     const { folder } = project();
     writeFileSync(
       join(folder, "hooks.mjs"),
-      'import { writeFileSync } from "node:fs";\nwriteFileSync("script-began", "");\nsetTimeout(() => {}, 40_000);\n',
+      'import { writeFileSync } from "node:fs";\nwriteFileSync("script-began", "");\nsetTimeout(() => writeFileSync("script-ended", ""), 20_000);\n',
+    );
+    const manifest = join(folder, "package.json");
+    writeFileSync(
+      manifest,
+      readFileSync(manifest, "utf8").replace("node hooks.mjs", "node hooks.mjs && true"),
     );
     writeFileSync(join(folder, "pnpm-workspace.yaml"), 'packages:\n  - "."\n');
     g(folder, "add", "-A");
@@ -232,6 +238,7 @@ describe("a project's Git hooks in the working copies the app prepares (#2875)",
       hooks: { names: [], missing: ".hooks" },
     });
     expect(existsSync(join(copy.cwd, "script-began"))).toBe(true);
+    expect(existsSync(join(copy.cwd, "script-ended"))).toBe(false);
   });
 
   it("refuse a secret in a computer that runs work's own copies, whose clone starts with no hooks path", async () => {

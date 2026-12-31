@@ -1,9 +1,7 @@
-import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync, readdirSync } from "node:fs";
 import { mkdir, rm } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { promisify } from "node:util";
 import type { UnremovedMounts } from "@shared/folderMounts";
 import type { FolderRefreshRefusal } from "@shared/folderRefresh";
 import type { KnownForgeHost } from "@shared/forge";
@@ -20,6 +18,8 @@ import { refuseMounts } from "../folderMounts";
 import { hostEnv } from "../hostEnv";
 import type { AppPaths } from "../paths";
 import { processRoots } from "../placed/processRoots";
+import { hostPlatform } from "../platform";
+import { startProgramInline } from "../programThread";
 import { projectFolderChanges } from "../projectFiles/readFolder";
 import { renameUnlocking } from "../removePastRefusals";
 import { atUtilityQos } from "../utilityQos";
@@ -115,8 +115,6 @@ import {
   type WorktreePoolOptions,
 } from "./worktreePool";
 import { WorktreeSeeds, type WorktreeSeedsOptions } from "./worktreeSeeds";
-
-const execFileAsync = promisify(execFile);
 
 /**
  * The work substrate (decision D-8): crewmates operate on git repos,
@@ -380,20 +378,24 @@ export class WorkspaceService {
     // An install links thousands of files and may build native modules:
     // below the UI, with everything it starts (../utilityQos.ts).
     const command = atUtilityQos(file, [...words, ...args]);
-    const install = execFileAsync(command.file, command.args, {
+    const run = startProgramInline({
+      ...command,
       cwd,
-      timeout: this.options.installTimeoutMs ?? INSTALL_TIMEOUT_MS,
-      maxBuffer: 16 * 1024 * 1024,
       env,
+      maxBuffer: 16 * 1024 * 1024,
+      limitMs: this.options.installTimeoutMs ?? INSTALL_TIMEOUT_MS,
+      // pnpm waits for a script its own stop does not reach, such as one a shell runs beside others.
+      ownGroup: hostPlatform() !== "win32",
+      // Whatever reads this input would hold the install to its limit on an open pipe (`scriptShell`).
+      input: "",
     });
-    const { child } = install;
-    // Whatever reads this input would hold the install to its limit on an open pipe (`scriptShell`).
-    child.stdin?.end();
-    if (child.pid !== undefined) child.once("exit", processRoots.addOwnWork(child.pid));
-    const { stdout } = await install;
+    const unmark = run.pid === undefined ? undefined : processRoots.addOwnWork(run.pid);
+    const end = await run.ended;
+    unmark?.();
     // pnpm 10 and 11 can end with exit code 0 when the limit stops them (`installError` reads `killed`).
-    if (child.killed) throw Object.assign(new Error(), { killed: true });
-    return stdout;
+    if (end.code === 0 && !end.stopped && !end.over) return end.stdout;
+    const failure = end.error ?? new Error(`Command failed: pnpm\n${end.stderr}`);
+    throw Object.assign(failure, { stderr: end.stderr, killed: end.stopped });
   }
 
   /**
