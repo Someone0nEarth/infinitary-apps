@@ -5,6 +5,7 @@ import { IN_BROWSER_ATTRIBUTE } from "@shared/platform";
 import { DEFAULT_LAYOUT } from "@shared/preferences";
 import type { TaskBoard } from "@shared/tasks";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { freeSpentMemory } from "../../../../tests/helpers/spentMemory";
 import { project } from "./projectFocusTestKit";
 import { card, DECIDE } from "./storeTestKit";
 
@@ -263,6 +264,13 @@ async function visit(saved: string | null, path: readonly Step[]) {
   return { branches, taken };
 }
 
+// Every visit starts the window's modules anew; its words hold no state, so they load once.
+const kept = vi.hoisted(() => ({ words: undefined as object | undefined }));
+vi.mock("@shared/i18n/messages.generated", async (load) => {
+  kept.words ??= await load<object>();
+  return kept.words;
+});
+
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
   vi.useRealTimers();
@@ -282,6 +290,10 @@ it.each([null, "harbour"])(
       orders += 1;
       todo.push(...branches);
       for (const step of taken) seen.add(step);
+      vi.clearAllTimers();
+      vi.useRealTimers();
+      await freeSpentMemory();
+      vi.useFakeTimers();
     }
     expect([...seen].sort()).toEqual([...STEPS].sort());
     // Every order was run, not only the first of each branch: 76 with no focus, 252 with one.
