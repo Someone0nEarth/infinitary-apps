@@ -61,6 +61,7 @@ import type { DependencyInstall } from "../workspace/workspaceService";
 import { pathExists } from "../workspace/worktreeLink";
 import { ANSWER_BOUND, ComputerMoveEligibility, heldHere } from "./computerMoveEligibility";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
+import { recordInstall } from "./installRecord";
 import { type MovePath, outcomeKind } from "./moveCrossing";
 import { ModelWaitError } from "./moveErrors";
 import { tellAwayCopies, tellHandedOver, tellLeftComputer } from "./moveTellings";
