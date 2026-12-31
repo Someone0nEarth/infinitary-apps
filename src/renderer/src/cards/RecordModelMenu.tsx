@@ -9,6 +9,7 @@ import {
 import { useCallback, useRef, useState } from "react";
 import { noteSwitchOptions } from "../app/homeTasks";
 import { heldEntryId } from "../app/stack";
+import { useShellStore } from "../app/store";
 import { useTaskChange } from "../app/useTaskChange";
 import { type CascadeItem, MenuCascade } from "../design/core/MenuCascade";
 import type { RowMenuItem } from "../design/core/MenuPanel";
@@ -125,9 +126,17 @@ export function RecordModelValue({
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const change = useTaskChange();
+  // A switch drawn at its press shows before the home has recorded it, so rows read meanwhile are kept apart.
+  const pressed = useShellStore(
+    (s) =>
+      s.presses.findLast(
+        ({ intent }) =>
+          (intent.kind === "model" || intent.kind === "modelSwitch") && intent.task === taskId,
+      )?.id,
+  );
   // The answer says which row is checked and which one runs, so rows read before a switch never
   // stand once the task shows another model.
-  const about = JSON.stringify([model, tier, modelSwitch ?? null]);
+  const about = JSON.stringify([model, tier, modelSwitch ?? null, pressed ?? null]);
   const {
     view: { read: options },
     onOpen,
