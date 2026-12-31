@@ -2348,7 +2348,13 @@ The sign-ins a first mate kept on this same computer before it moved away become
   The same build supplies the Antigravity backend, allowance reader, and background model-offer check; the work computer publishes their results alongside its own account rows.
   They are loaded with the first order about sign-ins, the first conversation, or at start when either store already holds a sign-in, so a computer that signs in to nothing never loads them, and a short-lived GitHub sign-in keeps renewing with nobody asking.
 - **Where its code-host sign-ins are kept.**
-  Each sign-in's token, or its refresh token where it renews, is sealed with AES-256-GCM under one random key this computer's own native store keeps - the Keychain, the Secret Service or Credential Manager, in the standby lock's store under the `forge-sign-ins` slot (`sealedSignInValues`, `src/core/forge/signInValues.ts`) - and the seal sits in the sign-in's file in place of the token, so no plain file holds it.
+  Each sign-in's token,
+  or its refresh token where it renews,
+  is sealed with AES-256-GCM under one random key this computer's own native store keeps (the Keychain,
+  the Secret Service or the TPM on Linux,
+  or Credential Manager) in the standby lock's store under the `forge-sign-ins` slot (`sealedSignInValues`,
+  `src/core/forge/signInValues.ts`),
+  and the seal sits in the sign-in's file in place of the token, so no plain file holds it.
   A file an earlier version wrote is sealed at the next start and a sign-in that renews renews once right after; a short-lived access token lives only in memory.
   A computer with no native store, and a run on an isolated data folder, keep the token in the file as before.
   On Linux and Windows a program running as the same user that reads the key from the store and the sealed files can still reach a sign-in, as for every Secrets value (`docs/secrets.md`, "Threat model and the accepted boundary"); only a shell fenced off from the store would close that, and crew shells are not fenced today.
