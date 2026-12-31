@@ -1,8 +1,11 @@
 /**
  * The rule of #2875's fix, point 4 ("if the hooks are still missing, the
- * timeline says so"): a hook the project's own folder runs and a working
- * copy does not is always named, and nothing is said when the copy runs them
- * all. Every way of the lists below on both sides; which hooks run is asked
+ * timeline says so", also where a second computer's clone has no hooks path):
+ * every hook file the project's own folder runs and a working copy does not
+ * is named; so is a hooks folder the copy's settings name and it lacks, and
+ * one the project's settings name and its folder lacks when the copy runs no
+ * hook; nothing else is said. Hooks set by name (`hook.<name>.event`) are
+ * outside the rule. Every way of the lists below on both sides; which hooks run is asked
  * of git itself (`git hook run`), never of the code under test.
  */
 import { spawnSync } from "node:child_process";
@@ -67,7 +70,7 @@ function checkouts() {
   );
 }
 
-it("names exactly the hooks git runs in the project's folder and not in the copy", async () => {
+it("names exactly the hook files git runs in the project's folder and not in the copy, and a hooks folder that is gone", async () => {
   const all = checkouts();
   expect(new Set(all.map(({ runs }) => runs.join()))).toEqual(
     new Set(["", "pre-commit", "pre-commit,pre-push"]),
@@ -77,8 +80,9 @@ it("names exactly the hooks git runs in the project's folder and not in the copy
     if (!hooks) throw new Error(`no reading of ${copy.dir}`);
     for (const project of all) {
       const names = project.runs.filter((event) => !copy.runs.includes(event));
-      const missing = copy.place === "gone" ? { missing: ".hooks" } : {};
-      const gap = names.length > 0 || copy.place === "gone" ? { ...missing, names } : null;
+      const folder = copy.place === "gone" || (project.place === "gone" && copy.runs.length === 0);
+      const gap =
+        names.length > 0 || folder ? { ...(folder ? { missing: ".hooks" } : {}), names } : null;
       expect(await hooksGap(project.dir, hooks), `${project.dir} -> ${copy.dir}`).toEqual(gap);
     }
   }

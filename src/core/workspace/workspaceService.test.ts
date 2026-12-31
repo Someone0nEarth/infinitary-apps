@@ -119,6 +119,28 @@ describe("dependency install at commission (interaction P0, WI-7)", () => {
     expect(stub.calls().map(([, args]) => args)).toEqual([`${INSTALL} --offline`, INSTALL]);
   });
 
+  // #2875's fix, point 4: pnpm 12 writes its record before the project's scripts run, so with it
+  // kept an online attempt finds nothing to do and a failed prepare reads as installed.
+  it("leaves no record of a failed offline attempt for the online one to end well on", async () => {
+    const pnpm = join(scratchDir("infinitary-pnpm-"), "pnpm-stub.sh");
+    writeFileSync(
+      pnpm,
+      `#!/bin/sh
+[ -e node_modules/.modules.yaml ] || [ -e node_modules/.pnpm-workspace-state-v1.json ] && exit 0
+mkdir -p node_modules
+touch node_modules/.modules.yaml node_modules/.pnpm-workspace-state-v1.json
+echo "cannot set up hooks" >&2
+exit 3
+`,
+      { mode: 0o755 },
+    );
+    const { workspace, cwd } = directoryWithLockfile(pnpm);
+    expect(await workspace.installDependencies(cwd)).toMatchObject({
+      outcome: "failed",
+      error: "cannot set up hooks",
+    });
+  });
+
   it("reports a failed install with the reason instead of throwing", async () => {
     const stub = stubPnpm(scratchDir("infinitary-pnpm-"), 1, 1);
     const { workspace, cwd } = directoryWithLockfile(stub.bin);

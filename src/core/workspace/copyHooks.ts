@@ -6,7 +6,9 @@ import { configValues, git } from "./git";
 import { GIT_HOOK_EVENTS } from "./gitHookEvents";
 
 /**
- * Whether the project's Git hooks run in a working copy (#2875). Git says
+ * Whether the project's Git hooks run in a working copy (#2875): the hook
+ * files in its hooks folder. A hook set by name in Git's settings
+ * (`hook.<name>.event`, Git 2.54 on) is not read. Git says
  * nothing when the folder `core.hooksPath` names is missing: a commit just
  * passes. A clone on another computer has no such setting to find missing,
  * so a copy is also held against the hooks the project's own folder runs.
@@ -52,7 +54,7 @@ async function readHooks(dir: string): Promise<CopyHooks & { own: boolean }> {
   return { names, own };
 }
 
-/** The hooks that run in a working copy, or null where they cannot be read. */
+/** The hook files that run in a working copy, or null where they cannot be read. */
 export async function readCopyHooks(cwd: string): Promise<CopyHooks | null> {
   try {
     const { own: _own, ...hooks } = await readHooks(cwd);
@@ -62,12 +64,16 @@ export async function readCopyHooks(cwd: string): Promise<CopyHooks | null> {
   }
 }
 
-/** What of the project's Git hooks a working copy lacks. */
+/** What of the project's Git hooks a working copy lacks: a folder set for them, and hook files. */
 export type HooksGap = { missing?: string; names: string[] };
 
 /**
- * The hooks the project's folder `projectDir` runs and the copy does not, or
- * the folder set for them that the copy lacks; null when it lacks none.
+ * The hook files the project's folder `projectDir` runs and the copy does
+ * not, and the hooks folder set in the copy's settings that it lacks,
+ * whether or not the project runs any hook; null when neither. Where the
+ * project's own folder lacks the one its settings name and the copy runs no
+ * hook file, that folder is named: a clone on another computer has no such
+ * setting, and neither side has a hook file to compare.
  * Hooks the person set for every repository are theirs, never the project's.
  */
 export async function hooksGap(
@@ -76,6 +82,7 @@ export async function hooksGap(
 ): Promise<HooksGap | null> {
   const project = projectDir ? await readHooks(projectDir).catch(() => null) : null;
   const names = project?.own ? project.names.filter((name) => !copy.names.includes(name)) : [];
-  if (copy.missing === undefined && names.length === 0) return null;
-  return { ...(copy.missing !== undefined ? { missing: copy.missing } : {}), names };
+  const missing = copy.missing ?? (copy.names.length === 0 ? project?.missing : undefined);
+  if (missing === undefined && names.length === 0) return null;
+  return { ...(missing !== undefined ? { missing } : {}), names };
 }

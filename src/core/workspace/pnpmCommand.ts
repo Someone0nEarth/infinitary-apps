@@ -42,8 +42,8 @@ export const PNPM_UNATTENDED = [
 ];
 
 /**
- * Clears what pnpm wrote down about the last install in a kept node_modules,
- * so the next one is a whole install that runs the project's own scripts.
+ * Clears what pnpm wrote down about the last install in node_modules, a kept
+ * copy's or a failed attempt's, so the next one is a whole install that runs the project's own scripts.
  * pnpm 11 and 12 otherwise find nothing to do and run none, and what those
  * scripts made outside node_modules, Git hooks among it, went with the closed
  * task (#2875). 11 reads the workspace state file and 12 the modules file.

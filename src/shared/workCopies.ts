@@ -33,7 +33,8 @@ export type ReadableRef = z.infer<typeof readableRefSchema>;
 
 /**
  * The Git hooks that run in a working copy (`copy-hooks.md`): the events with
- * a hook Git would run there, and the folder the project's own settings name
+ * a hook file Git would run there, leaving out hooks set by name in Git's
+ * settings (`hook.<name>.event`), and the folder the project's own settings name
  * for them as written, when the copy has no such folder.
  */
 export const copyHooksSchema = z.object({

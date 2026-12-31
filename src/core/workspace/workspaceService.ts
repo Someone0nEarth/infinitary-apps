@@ -334,7 +334,6 @@ export class WorkspaceService {
     try {
       if ((await linkOutOf(cwd)) !== null)
         return { outcome: "failed", ms: Date.now() - started, error: NODE_MODULES_LEADS_OUT };
-      await forgetPnpmInstall(cwd);
     } catch (caught) {
       return { outcome: "failed", ms: Date.now() - started, error: installError(caught) };
     }
@@ -371,6 +370,9 @@ export class WorkspaceService {
     args: string[],
     env: NodeJS.ProcessEnv,
   ): Promise<void> {
+    // Before each attempt: pnpm 12 writes its record before the project's scripts run, so one that
+    // failed offline would read as installed to the online attempt.
+    await forgetPnpmInstall(cwd);
     const [file, ...words] = pnpm;
     // An install links thousands of files and may build native modules:
     // below the UI, with everything it starts (../utilityQos.ts).

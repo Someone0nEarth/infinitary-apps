@@ -293,8 +293,9 @@ export type TaskRuntime = {
   keptReportTold?: number;
   /**
    * What the working copy's install left undone (`recordInstall`), for the
-   * next turn to tell once. Kept in memory only: a quit before that turn
-   * leaves it on the timeline alone.
+   * next turn to tell once. It goes with this runtime: a quit, a switch of
+   * account, model or effort, or another move before that turn leaves it on
+   * the timeline alone.
    */
   installLeft?: string;
   /**

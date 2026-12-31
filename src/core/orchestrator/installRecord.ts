@@ -55,7 +55,7 @@ function hooksMissingNote({ missing, names }: HooksGap): string {
   const what = [
     ...(missing !== undefined
       ? [
-          `the project's settings name the folder ${missing} for them, and your working copy has no such folder`,
+          `the project's settings name the folder ${missing} for them, and no hook runs from it in your working copy`,
         ]
       : []),
     ...(names.length > 0
