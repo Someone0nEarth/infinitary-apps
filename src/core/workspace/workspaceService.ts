@@ -13,7 +13,7 @@ import { SaidError } from "@shared/i18n/saidError";
 import type { ProjectFileChange, ProjectSettingChange } from "@shared/projectFiles";
 import { cutText } from "@shared/textCut";
 import { COMMITS_UNDER_READ, type SinceRead } from "@shared/work";
-import type { ChangeOnBatch, OwnEarlierAt } from "@shared/workCopies";
+import type { ChangeOnBatch, CopyHooks, OwnEarlierAt } from "@shared/workCopies";
 import { retireCopy } from "../computers/copies";
 import { homeCopies } from "../computers/homeCopies";
 import { refuseMounts } from "../folderMounts";
@@ -32,6 +32,7 @@ import {
   reviewDiffBase,
 } from "./changeReading";
 import { CLONE_SETTINGS_FOLDER } from "./cloneSettings";
+import { readCopyHooks } from "./copyHooks";
 import { CopyInUse, renameRefusal } from "./copyInUse";
 import { DefaultRepo } from "./defaultRepo";
 import { deleteTree, removeInPlace } from "./deleteTree";
@@ -56,7 +57,13 @@ import {
 } from "./localLand";
 import { type FolderStartReading, ManagedCheckout } from "./managedCheckout";
 import type { ObjectFormat } from "./objectFormat";
-import { PNPM_NOT_FOUND, type PnpmCommand, pnpmCommand } from "./pnpmCommand";
+import {
+  forgetPnpmInstall,
+  PNPM_NOT_FOUND,
+  PNPM_UNATTENDED,
+  type PnpmCommand,
+  pnpmCommand,
+} from "./pnpmCommand";
 import { ReviewBases } from "./reviewBases";
 import { changedPaths, readBranchHead, readSince } from "./reviewRevision";
 import { MergeSigner } from "./signedMerge";
@@ -159,10 +166,14 @@ export type WorktreeAcquisition = {
  * attempt missed, not at all because the repo has no pnpm lockfile, or a
  * failure the crewmate can still recover from itself.
  */
-export type DependencyInstall =
+export type DependencyInstall = (
   | { outcome: "skipped" }
   | { outcome: "offline" | "online"; ms: number }
-  | { outcome: "failed"; ms: number; error: string };
+  | { outcome: "failed"; ms: number; error: string }
+) & {
+  /** The Git hooks that run in the copy once the install is over; absent when none were read. */
+  hooks?: CopyHooks;
+};
 
 /**
  * The folders a workspace keeps working copies in: the app's own here, and
@@ -301,23 +312,34 @@ export class WorkspaceService {
    * that is there (`pnpmCommand`).
    * A copy whose node_modules links outside it is left alone: pnpm would
    * write and delete in that other folder, which no one asked for here.
+   * The project's own scripts run as in a person's install, since they set
+   * up its Git hooks and a hook installer skips itself under CI (#2875);
+   * what then runs in the copy is answered beside the outcome, for every
+   * project, one the app installs nothing for included.
    * Never throws: a failed install is an outcome the caller records.
    * `runsHere`: the commands of the task whose clone this is run on this
    * computer, as those of one that left its cloud sandbox may.
    */
   async installDependencies(cwd: string, runsHere = false): Promise<DependencyInstall> {
     // What this computer installs is for its own system, and is a command of the task's run outside its container.
-    if ((taskCloneAt(cwd) && !runsHere) || !existsSync(join(cwd, "pnpm-lock.yaml")))
-      return { outcome: "skipped" };
+    if (taskCloneAt(cwd) && !runsHere) return { outcome: "skipped" };
+    const install = await this.runInstall(cwd);
+    const hooks = await readCopyHooks(cwd);
+    return hooks ? { ...install, hooks } : install;
+  }
+
+  private async runInstall(cwd: string): Promise<DependencyInstall> {
+    if (!existsSync(join(cwd, "pnpm-lock.yaml"))) return { outcome: "skipped" };
     const started = Date.now();
     try {
       if ((await linkOutOf(cwd)) !== null)
         return { outcome: "failed", ms: Date.now() - started, error: NODE_MODULES_LEADS_OUT };
+      await forgetPnpmInstall(cwd);
     } catch (caught) {
       return { outcome: "failed", ms: Date.now() - started, error: installError(caught) };
     }
     const env: NodeJS.ProcessEnv = {
-      ...hostEnv({ CI: "true" }),
+      ...hostEnv(),
       ...(this.options.searchPath ? { PATH: this.options.searchPath } : {}),
       // Corepack 0.26 through 0.31 (Node 22.14 ships 0.31) writes
       // `packageManager` into a package.json that lacks it, an edit to the
@@ -328,7 +350,7 @@ export class WorkspaceService {
       ? [this.options.pnpm]
       : await pnpmCommand(env);
     if (!pnpm) return { outcome: "failed", ms: Date.now() - started, error: PNPM_NOT_FOUND };
-    const base = ["install", "--frozen-lockfile"];
+    const base = ["install", "--frozen-lockfile", ...PNPM_UNATTENDED];
     try {
       await this.pnpm(pnpm, cwd, [...base, "--offline"], env);
       return { outcome: "offline", ms: Date.now() - started };
@@ -360,6 +382,8 @@ export class WorkspaceService {
       env,
     });
     const { child } = install;
+    // A project's script that reads its input would hold the install to its limit on an open pipe.
+    child.stdin?.end();
     if (child.pid !== undefined) child.once("exit", processRoots.addOwnWork(child.pid));
     await install;
   }
@@ -1573,7 +1597,8 @@ function installError(caught: unknown): string {
   const lines = `${failure.stderr ?? ""}\n${failure.message ?? ""}`
     .split("\n")
     .map((line) => line.trim())
-    .filter(Boolean);
+    // Node's own warning about pnpm 9 says "errors", ahead of what failed.
+    .filter((line) => line && !line.includes("DeprecationWarning"));
   const reason = lines.find((line) => /ERR_|error/i.test(line)) ?? lines.at(-1) ?? "unknown error";
   return reason.length > 200 ? `${cutText(reason, 200)}...` : reason;
 }
