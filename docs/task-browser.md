@@ -2273,7 +2273,8 @@ the second row of a table whose body listens for them all,
 and an option of a list the page draws:
 each click reaches what its ref names (`tests/helpers/clickableRowsSite.ts`, outside issue #2065).
 `taskBrowserRows.windows.integration.test.ts` (`src/main/host/`) does the same on Windows in a bare Electron,
-and `chromeRows.integration.test.ts` (`src/main/host/chrome/`) in the computer's own Chrome and Edge, on every system.
+and `chromeRows.integration.test.ts` (`src/main/host/chrome/`) in the computer's own Chrome and Edge, on every system;
+on Linux `installed-browser-policy.yml` drives Edge (`docs/testing/linux-desktop-browsers.md`).
 `clickable.test.ts` holds which lines of a page get a ref, over one recorded from the engine (`tests/fixtures/clickable-rows/reading.json`).
 `clickable.bounded.test.ts` checks every page of up to four pieces, each a holder, a clickable part, a field, a key or a human check:
 all its words are read,
