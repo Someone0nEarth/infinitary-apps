@@ -446,16 +446,20 @@ export function typeInConsole(pid: number, words: string): boolean {
   );
 }
 
+/** Windows' answer for a process that runs and has no console (`ERROR_INVALID_HANDLE`). */
+const NO_CONSOLE = 6;
+
 /**
  * The words the console the process owns shows, line by line. Windows gives a
- * process its console a moment after it starts it, later on a busy machine: a
- * process that runs and has none yet shows no words, and one that ended throws.
+ * process its console a moment after it starts it, 0.15 s on an idle hosted
+ * machine and 1.7 s on a busy one: until then it shows no words. One that
+ * ended throws.
  */
 export function consoleText(pid: number): string {
   return ps<string>(
     `${CONSOLE_PARTS}
   if (-not $refused) { [ConsoleParts]::Screen() }
-  elseif (Get-Process -Id $env:CONSOLE_PID -ErrorAction SilentlyContinue) { '' }
+  elseif ($refused -eq ${NO_CONSOLE}) { '' }
   else { ${NOT_ENTERED} }`,
     { CONSOLE_PID: String(pid) },
   );
