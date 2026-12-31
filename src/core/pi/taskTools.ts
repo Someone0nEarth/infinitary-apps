@@ -1755,7 +1755,7 @@ const tasksQueryTool = (overview: OverviewForm) =>
  */
 export function tasksReadWords(
   query: NonNullable<CrewmateToolDelegate["onQueryTasks"]>,
-): NonNullable<CrewmateToolDelegate["onReadTasks"]> {
+): (read: TasksRead, signal?: AbortSignal) => Promise<string> {
   const run = tasksQueryRun(query, undefined, "full");
   return async (read, signal) => (await run(read, signal)).text;
 }
