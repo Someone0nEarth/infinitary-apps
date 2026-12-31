@@ -1110,6 +1110,7 @@ a close, a discard, a purge, the start's retries, the removal after a move betwe
   On either computer it also goes at the first start that finds nothing in the clone's place.
   Until then a computer that runs work keeps the task's data, which names the container, when the home asks to remove it.
 - **A move** to another computer or repository writes that line in place of the one that says the copy was removed.
+  When the task's copy had stayed through an earlier try, the note's data also names the ref that holds its work (`helper/working-copy-in-use.md`).
 - **A folder no record explains** stays with one feed line at each start that says why: it is not marked as a task's own copy, or its project's folder is not where it was.
   "Its work could not be saved first" is said only of a copy whose save failed.
 - **A purge** names each folder it left in its answer.

@@ -253843,10 +253843,6 @@
                 "refused",
                 "reason"
               ]
-            },
-            "left": {
-              "type": "boolean",
-              "const": true
             }
           ]
         }
