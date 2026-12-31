@@ -1203,7 +1203,10 @@ The window draws its overview from the shared task facts (`TaskFactRows`, `TaskF
    and the outside issue it answers as a link under Issue (`RecordRelations`;
    `docs/agents-reach.md`,
    "A reader's offer rows").
-   Builds on gives the title of the task this one is grounded in, its `basis`, so an approved plan can be read again from the work built on it, and a plan an earlier version saved as a separate build can be read before Start.
+   Builds on gives the title of the task this one is grounded in,
+   its `basis`,
+   so an approved plan can be read again from the work built on it,
+   and a plan an earlier version saved as a separate build can be read before Start.
    Pressing it,
    or Enter on it,
    opens the newest card the captain answered there as a past card,

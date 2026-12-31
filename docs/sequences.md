@@ -180,7 +180,11 @@ with the plan as its basis;
 "An approved plan's chain",
 says how its Start files a plan's declared parts.
 
-Once the plan is answered, the record of a task built on it opens that card again from its Builds on row, except where the plan is also its parent, which Part of names (`docs/task-record.md`, "The Info tab").
+Once the plan is answered,
+the record of a task built on it opens that card again from its Builds on row,
+except where the plan is also its parent,
+which Part of names (`docs/task-record.md`,
+"The Info tab").
 On a separate build an earlier version filed, that is where the plan is read before Start.
 
 ## A bug that reproduces
