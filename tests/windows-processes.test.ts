@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type ProcessRow, topApps } from "./windows/windowsProcesses.ts";
+import { type ProcessRow, stillThere, topApps } from "./windows/windowsProcesses.ts";
 
 const exe = "C:\\Users\\runner\\AppData\\Local\\Programs\\infinitary\\Infinitary.exe";
 const at = (iso: string, micros: number) => Date.parse(iso) * 1000 + micros;
@@ -53,5 +53,30 @@ describe("which Infinitary.exe processes the Windows check reads as started on t
       { pid: 7328, parent: "" },
       { pid: 7684, parent: "svchost.exe" },
     ]);
+  });
+});
+
+// The update check (windows.yml run 53025381667) failed with the hand-over's
+// old window ended and its new one open: the old window's number, 1908, was
+// another program's by then. The starts are stand-ins.
+describe("which processes the Windows check reads as still running", () => {
+  const seen = Date.parse("2026-12-31T20:12:20.500Z");
+  const before = { pid: 1908, started: at("2026-12-31T20:12:14.000Z", 318_204) };
+  const after = { pid: 1908, started: at("2026-12-31T20:12:35.000Z", 40_117) };
+
+  it("keeps the process it saw and drops its number once a later process holds it", () => {
+    expect(stillThere([1908], seen, [before])).toEqual([1908]);
+    expect(stillThere([1908], seen, [after])).toEqual([]);
+    expect(stillThere([1908], seen, [])).toEqual([]);
+  });
+
+  it("keeps each of several processes on its own, in the order asked", () => {
+    const other = { pid: 3412, started: at("2026-12-31T20:11:50.000Z", 0) };
+    expect(stillThere([3412, 1908], seen, [before, other])).toEqual([3412, 1908]);
+    expect(stillThere([3412, 1908], seen, [after, other])).toEqual([3412]);
+  });
+
+  it("counts a holder Windows gives no start for as still running, so no wait for an end passes on it", () => {
+    expect(stillThere([1908], seen, [{ pid: 1908, started: 0 }])).toEqual([1908]);
   });
 });
