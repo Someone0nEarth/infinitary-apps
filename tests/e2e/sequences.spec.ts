@@ -583,6 +583,9 @@ test("an ask for a prototype is a plan whose card is a playable preview, and App
   await page.keyboard.press("Escape");
   await expect(past).toHaveCount(0);
   await expect(recordCard(page)).toHaveAttribute("data-task-record", build.id);
+  // An open record would hold a later journey's lone card behind it.
+  await page.keyboard.press("Escape");
+  await expect(recordCard(page)).toHaveCount(0);
 });
 
 test("a single-place change declares its plan skip: one running task, no parent", async () => {
