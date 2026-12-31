@@ -1492,7 +1492,7 @@ It runs five stretches of the start from files beside it, in this order, and eac
 
 - `homeStart.ts`: the saved-data check, the policy, the accounts and the database.
 - `homeRecord.ts`: the settings, runbooks, projects, forges and tasks.
-- `homeWork.ts`: the inbox, the event seam, the task protocol and the jobs.
+- `homeWork.ts`: this run's note, the event seam, the task protocol and the jobs.
 - `homeCrewReach.ts`: the containers, integrations, panels, decision models and browsers.
 - `homeStartEnd.ts`: the computer watches, boot recovery, the account cards, the first launch and the first quota reading.
 

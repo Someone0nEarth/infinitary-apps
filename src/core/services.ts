@@ -32,6 +32,7 @@ import { startHomeWork } from "./homeWork";
 import { openHomeHooks } from "./hooks/openHomeHooks";
 import type { HostCapabilities } from "./host";
 import { type KeysReady, keysReadyGate } from "./integrations/keysReady";
+import { startHomeKnowledge } from "./knowledge/homeKnowledge";
 import { homeSharedCopies } from "./listings/homeSharedCopies";
 import { SETTINGS_READ_GAP_TICKS } from "./models/accountStore";
 import { CardDrafts } from "./orchestrator/cardDrafts";
@@ -43,6 +44,7 @@ import { startHomeCrew } from "./orchestrator/homeCrew";
 import { attachHomeCrewDevices } from "./orchestrator/homeCrewDevices";
 import { openHomeCrewTools } from "./orchestrator/homeCrewTools";
 import { startHomeFirstmate } from "./orchestrator/homeFirstmate";
+import { openHomeInbox } from "./orchestrator/homeInbox";
 import { settleRestoredCards } from "./orchestrator/homeRestoredCards";
 import { startHomeSeat } from "./orchestrator/homeSeat";
 import { homeWorkCapacity } from "./orchestrator/homeWorkCapacity";
@@ -52,6 +54,7 @@ import { printSlowPass } from "./orchestrator/ticker";
 import type { TypedWake } from "./orchestrator/wakes";
 import { WatchGate } from "./orchestrator/watchGate";
 import { crewmateCardPicturesDir, crewmateSessionsDir } from "./paths";
+import { watchHomeLaunch } from "./personal/homeLaunchWatch";
 import { containerAppsOf } from "./placed/containerApps";
 import { startHomeAutomaticPlacement } from "./placed/homeAutomaticPlacement";
 import { servePlacedToCrew } from "./placed/homePlacedCrew";
@@ -74,8 +77,11 @@ import { readSelfSource } from "./selfSource/resolve";
 import { SessionBinder } from "./session/binding";
 import { startHomeSessionFactories } from "./session/homeSessionFactories";
 import type { SessionFactories } from "./session/session";
+import { startHomeSharing } from "./sharing/homeSharing";
 import { newestProvider, OutputReports } from "./sharing/outputReport";
+import { ActivityStore } from "./storage/activityStore";
 import { usageReads } from "./storage/homeUsage";
+import { OnDisk } from "./storage/onDisk";
 import { tasksWithPendingAwayCopies } from "./storage/savedWork";
 import { startHomeTailscale } from "./tailscale/homeTailscale";
 import { startHomeLeftovers } from "./tasks/homeLeftovers";
@@ -123,8 +129,37 @@ async function buildServices(
   // Boot recovery and the inbox below word their turns in the captain's choice.
   await speakChoice(settings.getAppearance().language, options.computerLanguage);
   if (!options.paused) closeInterruptedSetups(tasks);
-  const work = startHomeWork({ host, emit, options, ...start, ...record, slots: () => slots });
-  const { sharing, knowledge, onDisk, inbox, runNote, org, eventSeam, broadcastEvent } = work;
+  const sharing = startHomeSharing({ host, settings, emit, tasks, policy, standIns });
+  const { launchWatch, enteredSafeMode, personalPanelsEnabled } = watchHomeLaunch({
+    settings,
+    standIns,
+    preferences,
+  });
+  const activity = new ActivityStore(db);
+  const knowledge = startHomeKnowledge({
+    db,
+    paths,
+    repos,
+    tasks,
+    closingResolutionOf: (taskId) => late.closingResolutionOf(taskId),
+    broadcastEvent: (event) => broadcastEvent(event),
+    now: ticker.now,
+  });
+  const { saved: onDisk } = new OnDisk(() => [db, knowledge.openConnection()]);
+  const inbox = openHomeInbox({ db, now: ticker.now, standIns });
+  // This run's note, and what reads how the run before it ended.
+  const work = startHomeWork({
+    host,
+    emit,
+    options,
+    ...start,
+    ...record,
+    sharing,
+    activity,
+    inbox,
+    slots: () => slots,
+  });
+  const { runNote, org, eventSeam, broadcastEvent } = work;
   const { crewRecords, crewmateTranscript, timeline, taskProtocol, taskFacts, taskReads } = work;
   const { jobs, jobEnds, shellGroups } = work;
   const yesAtHome = startLocalYes({
@@ -392,6 +427,8 @@ async function buildServices(
     ...start,
     ...record,
     ...work,
+    personalPanelsEnabled,
+    knowledge,
     quota,
     noteCutOff,
     crewApproval,
@@ -975,6 +1012,9 @@ async function buildServices(
     ...record,
     ...work,
     ...reach,
+    sharing,
+    enteredSafeMode,
+    inbox,
     placedWork,
     homeQuota,
     quota,
@@ -1024,6 +1064,7 @@ async function buildServices(
     ...work.services,
     ...reach.services,
     ...end.services,
+    onDisk,
     cardFiles: homeCardFileReads((cardId) => cardStore.get(cardId), paths, files),
     cardDrafts,
     captainPlaces,
@@ -1090,6 +1131,7 @@ async function buildServices(
       return readBrowsers();
     },
     ...(taskCommands ? { taskCommands } : {}),
+    launchWatch,
     projectSetups,
     projectContributions,
     projectChanges,
@@ -1125,6 +1167,7 @@ async function buildServices(
       void readStale(SETTINGS_READ_GAP_TICKS * ticker.periodMs);
       return antigravity.opened();
     },
+    sharing,
     reports: new OutputReports(sharing, {
       card: (cardId) => cardStore.get(cardId) ?? cardStore.past(cardId) ?? null,
       taskProvider: (taskId) => newestProvider(tasks.archive.recordedSessions(taskId)),
@@ -1132,6 +1175,8 @@ async function buildServices(
     }),
     cardLinks,
     cardLinkInput,
+    activity,
+    knowledge,
     updateChecker,
     adminSteps: new HomeAdminSteps({
       host,

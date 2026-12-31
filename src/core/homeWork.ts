@@ -6,26 +6,21 @@ import type { PassSteps, StepRunner } from "./freeze/passSteps";
 import type { HomeLate } from "./homeLate";
 import { startHomeRunNote } from "./homeRunNote";
 import type { HostCapabilities } from "./host";
-import { startHomeKnowledge } from "./knowledge/homeKnowledge";
-import { openHomeInbox, recoverHomeInbox } from "./orchestrator/homeInbox";
+import { type openHomeInbox, recoverHomeInbox } from "./orchestrator/homeInbox";
 import { startHomeJobs } from "./orchestrator/homeJobs";
-import { watchHomeLaunch } from "./personal/homeLaunchWatch";
 import type { ModelSlots } from "./routing/modelSlots";
-import { startHomeSharing } from "./sharing/homeSharing";
 import type { StandIns } from "./standIns";
-import { ActivityStore } from "./storage/activityStore";
 import type { CardStore } from "./storage/cardStore";
 import type { AppDatabase } from "./storage/db";
 import type { DecisionStore } from "./storage/decisionStore";
-import { OnDisk } from "./storage/onDisk";
 import type { StartReads } from "./storage/startReads";
 import { CrewLiveText } from "./tasks/crewTranscript";
 import { startHomeCrewRecords } from "./tasks/homeCrewRecords";
 import { startHomeTaskProtocol } from "./tasks/homeTaskProtocol";
 
 /**
- * What reads and tells the crew's work: the inbox, this run's note, the one seam every event
- * passes, the crew's transcripts, the board's facts and the background jobs.
+ * What reads and tells the crew's work: this run's note, the one seam every event passes, the
+ * crew's transcripts, the board's facts and the background jobs.
  */
 export function startHomeWork({
   host,
@@ -47,7 +42,9 @@ export function startHomeWork({
   step,
   tasks,
   cardStore,
-  preferences,
+  sharing,
+  activity,
+  inbox,
   slots,
 }: {
   host: HostCapabilities;
@@ -61,6 +58,7 @@ export function startHomeWork({
   passSteps: PassSteps;
   step: StepRunner;
   cardStore: CardStore;
+  inbox: ReturnType<typeof openHomeInbox>;
   /** The model slots, made once the quota sensor is (`startHomeRouting`). */
   slots: () => ModelSlots;
 } & Pick<
@@ -73,27 +71,9 @@ export function startHomeWork({
   | "repos"
   | "ticker"
   | "tasks"
-  | "preferences"
+  | "sharing"
+  | "activity"
 >) {
-  const sharing = startHomeSharing({ host, settings, emit, tasks, policy, standIns });
-  const { launchWatch, enteredSafeMode, personalPanelsEnabled } = watchHomeLaunch({
-    settings,
-    standIns,
-    preferences,
-  });
-  const activity = new ActivityStore(db);
-  const knowledge = startHomeKnowledge({
-    db,
-    paths,
-    repos,
-    tasks,
-    closingResolutionOf: (taskId) => late.closingResolutionOf(taskId),
-    broadcastEvent: (event) => broadcastEvent(event),
-    now: ticker.now,
-  });
-  const { saved: onDisk } = new OnDisk(() => [db, knowledge.openConnection()]);
-  const inbox = openHomeInbox({ db, now: ticker.now, standIns });
-  // This run's note, and what reads how the run before it ended.
   const { runNote, org, unaskedStop } = startHomeRunNote({
     paths,
     host,
@@ -147,12 +127,6 @@ export function startHomeWork({
   });
   const { jobs, jobEnds, shellGroups } = homeJobs;
   return {
-    sharing,
-    enteredSafeMode,
-    personalPanelsEnabled,
-    knowledge,
-    onDisk,
-    inbox,
     runNote,
     org,
     unaskedStop,
@@ -169,11 +143,6 @@ export function startHomeWork({
     jobEnds,
     shellGroups,
     services: {
-      sharing,
-      launchWatch,
-      activity,
-      knowledge,
-      onDisk,
       runNote,
       crewLive,
       broadcastEvent,
