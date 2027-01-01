@@ -937,7 +937,7 @@ ${FRAME_COPY_SCRIPT}  var pressed = { ends: [], x: 0, y: 0, mouse: false, drag: 
     var reference = entryLink(target);
     if (reference) {
       event.preventDefault();
-      postEntry(reference, "open");
+      openEntry(reference);
       return;
     }
     var link = target && target.closest ? target.closest("a[href]") : null;
@@ -1244,4 +1244,4 @@ ${FRAME_KEYBOARD_SCRIPT}
  * to the script moves it: re-pin it in the same change, or
  * frameBridgeHash.test.ts fails and every frame's CSP blocks the script.
  */
-export const FRAME_BRIDGE_SHA256 = "sha256-6tkLAlcxJ54Se5qTOmPltEWlrZ10LdiWyYjr6ToUuXs=";
+export const FRAME_BRIDGE_SHA256 = "sha256-VdtV+59k4V8wBv5vuswbx1gUni3DtBLYB8rbHE8+Ce0=";
