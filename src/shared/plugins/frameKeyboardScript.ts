@@ -60,12 +60,18 @@ export const FRAME_KEYBOARD_SCRIPT = `  // The keyboard rests on a key as the po
   }, true);
   // A Mac has no menu key, so there the copy key on a focused link is how the
   // keyboard takes its address (docs/keyboard.md, "Copy with the pointer").
-  // Selected words copy as ever.
-  document.addEventListener("copy", function (event) {
+  // Selected words copy as ever. The listener is on window, so the page's own
+  // handlers, on an element or the document, have had their say; and it judges
+  // the address as written, since a relative one resolves against the address
+  // that holds the frame.
+  window.addEventListener("copy", function (event) {
+    if (event.defaultPrevented) return;
     var link = document.activeElement;
     if (!link || !link.matches("a[href]") || String(getSelection())) return;
-    if (!${COPYABLE_ADDRESS}.test(link.href)) return;
-    event.clipboardData.setData("text/plain", link.href);
+    var address;
+    try { address = new URL(link.getAttribute("href")).href; } catch (error) { return; }
+    if (!${COPYABLE_ADDRESS}.test(address)) return;
+    event.clipboardData.setData("text/plain", address);
     event.preventDefault();
   });
   // A press elsewhere in the body leaves the field it held for whatever the
