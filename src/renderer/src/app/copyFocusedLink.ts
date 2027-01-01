@@ -13,8 +13,14 @@ export function copyFocusedLink(): () => void {
     if (event.defaultPrevented) return;
     const link = document.activeElement;
     if (!(link instanceof HTMLAnchorElement) || String(getSelection())) return;
-    const address = URL.parse(link.getAttribute("href") ?? "")?.href;
-    if (!address || !COPYABLE_ADDRESS.test(address)) return;
+    // Not URL.parse: the browser page is built for browsers that lack it.
+    let address: string;
+    try {
+      address = new URL(link.getAttribute("href") ?? "").href;
+    } catch {
+      return;
+    }
+    if (!COPYABLE_ADDRESS.test(address)) return;
     event.clipboardData?.setData("text/plain", address);
     event.preventDefault();
   };
